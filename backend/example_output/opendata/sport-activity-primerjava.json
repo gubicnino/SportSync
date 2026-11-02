@@ -1,0 +1,119 @@
+{
+    "izbrano": {
+        "leto": null,
+        "spol": {
+            "koda": "TOT",
+            "oznaka": "SKUPAJ"
+        },
+        "starostnaSkupina": {
+            "koda": "TOT",
+            "oznaka": "SKUPAJ"
+        }
+    },
+    "letoOd": "2022",
+    "letoDo": "2025",
+    "podatki": [
+        {
+            "pogostost": "Dvakrat ali večkrat na dan",
+            "delezOd": 8.0,
+            "delezDo": 8.0,
+            "razlika": 0.0
+        },
+        {
+            "pogostost": "Enkrat na dan",
+            "delezOd": 30.0,
+            "delezDo": 27.0,
+            "razlika": -3.0
+        },
+        {
+            "pogostost": "4 do 6-krat na teden",
+            "delezOd": 17.0,
+            "delezDo": 19.0,
+            "razlika": 2.0
+        },
+        {
+            "pogostost": "1 do 3-krat na teden",
+            "delezOd": 28.0,
+            "delezDo": 27.0,
+            "razlika": -1.0
+        },
+        {
+            "pogostost": "Manj kot enkrat na teden",
+            "delezOd": 6.0,
+            "delezDo": 6.0,
+            "razlika": 0.0
+        },
+        {
+            "pogostost": "Nikoli",
+            "delezOd": 12.0,
+            "delezDo": 13.0,
+            "razlika": 1.0
+        }
+    ],
+    "aktivniOd": 83.0,
+    "aktivniDo": 81.0,
+    "filtri": {
+        "leto": [
+            {
+                "koda": "2022",
+                "oznaka": "2022"
+            },
+            {
+                "koda": "2025",
+                "oznaka": "2025"
+            }
+        ],
+        "spol": [
+            {
+                "koda": "TOT",
+                "oznaka": "SKUPAJ"
+            },
+            {
+                "koda": "1",
+                "oznaka": "Moški"
+            },
+            {
+                "koda": "2",
+                "oznaka": "Ženske"
+            }
+        ],
+        "starost": [
+            {
+                "koda": "TOT",
+                "oznaka": "SKUPAJ"
+            },
+            {
+                "koda": "1",
+                "oznaka": "16-24 let"
+            },
+            {
+                "koda": "2",
+                "oznaka": "25-34 let"
+            },
+            {
+                "koda": "3",
+                "oznaka": "35-44 let"
+            },
+            {
+                "koda": "4",
+                "oznaka": "45-54 let"
+            },
+            {
+                "koda": "5",
+                "oznaka": "55-64 let"
+            },
+            {
+                "koda": "6",
+                "oznaka": "65 let ali več"
+            }
+        ]
+    },
+    "vir": {
+        "naslov": "Delež oseb (%) po pogostosti ukvarjanja s športno ali rekreativno telesno aktivnostjo, starostnih skupinah in spolu, Slovenija, večletno",
+        "izvor": "Statistični urad RS (SURS), SiStat tabela 0887601S",
+        "url": "https://podatki.gov.si/dataset/surs0887601s",
+        "licenca": "CC BY 4.0",
+        "nalozeno": "živo s https://pxweb.stat.si/SiStatData/Resources/PX/Databases/Data/0887601S.PX",
+        "posodobljeno": "2026-04-16"
+    }
+}

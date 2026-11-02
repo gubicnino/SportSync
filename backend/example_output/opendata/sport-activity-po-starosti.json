@@ -1,0 +1,109 @@
+{
+    "izbrano": {
+        "leto": {
+            "koda": "2025",
+            "oznaka": "2025"
+        },
+        "spol": {
+            "koda": "TOT",
+            "oznaka": "SKUPAJ"
+        },
+        "starostnaSkupina": null
+    },
+    "podatki": [
+        {
+            "starostnaSkupina": "16-24 let",
+            "aktivniVsajEnkratTedensko": 90.0,
+            "nikoli": 6.0
+        },
+        {
+            "starostnaSkupina": "25-34 let",
+            "aktivniVsajEnkratTedensko": 82.0,
+            "nikoli": 10.0
+        },
+        {
+            "starostnaSkupina": "35-44 let",
+            "aktivniVsajEnkratTedensko": 84.0,
+            "nikoli": 12.0
+        },
+        {
+            "starostnaSkupina": "45-54 let",
+            "aktivniVsajEnkratTedensko": 83.0,
+            "nikoli": 12.0
+        },
+        {
+            "starostnaSkupina": "55-64 let",
+            "aktivniVsajEnkratTedensko": 81.0,
+            "nikoli": 13.0
+        },
+        {
+            "starostnaSkupina": "65 let ali več",
+            "aktivniVsajEnkratTedensko": 76.0,
+            "nikoli": 19.0
+        }
+    ],
+    "filtri": {
+        "leto": [
+            {
+                "koda": "2022",
+                "oznaka": "2022"
+            },
+            {
+                "koda": "2025",
+                "oznaka": "2025"
+            }
+        ],
+        "spol": [
+            {
+                "koda": "TOT",
+                "oznaka": "SKUPAJ"
+            },
+            {
+                "koda": "1",
+                "oznaka": "Moški"
+            },
+            {
+                "koda": "2",
+                "oznaka": "Ženske"
+            }
+        ],
+        "starost": [
+            {
+                "koda": "TOT",
+                "oznaka": "SKUPAJ"
+            },
+            {
+                "koda": "1",
+                "oznaka": "16-24 let"
+            },
+            {
+                "koda": "2",
+                "oznaka": "25-34 let"
+            },
+            {
+                "koda": "3",
+                "oznaka": "35-44 let"
+            },
+            {
+                "koda": "4",
+                "oznaka": "45-54 let"
+            },
+            {
+                "koda": "5",
+                "oznaka": "55-64 let"
+            },
+            {
+                "koda": "6",
+                "oznaka": "65 let ali več"
+            }
+        ]
+    },
+    "vir": {
+        "naslov": "Delež oseb (%) po pogostosti ukvarjanja s športno ali rekreativno telesno aktivnostjo, starostnih skupinah in spolu, Slovenija, večletno",
+        "izvor": "Statistični urad RS (SURS), SiStat tabela 0887601S",
+        "url": "https://podatki.gov.si/dataset/surs0887601s",
+        "licenca": "CC BY 4.0",
+        "nalozeno": "živo s https://pxweb.stat.si/SiStatData/Resources/PX/Databases/Data/0887601S.PX",
+        "posodobljeno": "2026-04-16"
+    }
+}

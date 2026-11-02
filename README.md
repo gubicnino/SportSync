@@ -144,6 +144,9 @@ Aplikacija ne spremlja dogodkov v živo — namen je povedati, kdaj je dogodek (
 
 - [Opis podatkov](docs/podatki.md) – entitete, formati, tipi, primeri dokumentov
 - [Zunanje storitve](docs/zunanje-storitve.md) – uporabljeni API-ji, avtentikacija, omejitve, končne točke
+- [Naloga 1: XML in JSON](backend/README-naloga1.md)
+- [Naloga 2: Parser](backend/README-naloga2.md)
+- [Naloga 3: Odprti podatki (PC-Axis) in vizualizacija](backend/README-naloga3.md)
 
 ---
 
