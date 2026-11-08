@@ -1,5 +1,8 @@
 HELP.md
 target/
+
+### skrivnosti (API kljuci) ###
+.env
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

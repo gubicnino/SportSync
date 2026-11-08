@@ -147,6 +147,7 @@ Aplikacija ne spremlja dogodkov v živo — namen je povedati, kdaj je dogodek (
 - [Naloga 1: XML in JSON](backend/README-naloga1.md)
 - [Naloga 2: Parser](backend/README-naloga2.md)
 - [Naloga 3: Odprti podatki (PC-Axis) in vizualizacija](backend/README-naloga3.md)
+- [Naloga 4: Podatki iz LLM (F1 spored + OpenRouter)](backend/README-naloga4.md)
 
 ---
 
