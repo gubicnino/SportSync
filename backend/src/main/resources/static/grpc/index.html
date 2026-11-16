@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>SportSync – dogodki prek gRPC</title>
+	<style>
+		:root {
+			--ozadje: #f5f7fa;
+			--kartica: #ffffff;
+			--besedilo: #1f2933;
+			--sivo: #616e7c;
+			--rob: #dde3ea;
+			--modra: #2563eb;
+			--zelena: #16a34a;
+			--rdeca: #dc2626;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+			background: var(--ozadje);
+			color: var(--besedilo);
+			line-height: 1.5;
+		}
+		main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+		h1 { font-size: 1.6rem; margin: 0 0 4px; }
+		h2 { font-size: 1.1rem; margin: 0 0 12px; }
+		.podnaslov { color: var(--sivo); margin: 0 0 24px; }
+		.kartica {
+			background: var(--kartica);
+			border: 1px solid var(--rob);
+			border-radius: 10px;
+			padding: 20px;
+			margin-bottom: 20px;
+		}
+		.filtri { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+		.filtri label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--sivo); gap: 4px; }
+		select, button {
+			font: inherit;
+			padding: 6px 12px;
+			border: 1px solid var(--rob);
+			border-radius: 6px;
+			background: #fff;
+			color: var(--besedilo);
+		}
+		select { min-width: 190px; }
+		button { cursor: pointer; }
+		button.glavni { background: var(--modra); border-color: var(--modra); color: #fff; }
+		button:disabled { opacity: 0.5; cursor: default; }
+		.stanje { color: var(--sivo); font-size: 0.9rem; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+		.napaka { color: var(--rdeca); font-weight: 600; }
+		.napaka:empty { display: none; }
+		.mreza { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+		.dogodek {
+			text-align: left;
+			border: 1px solid var(--rob);
+			border-radius: 8px;
+			padding: 12px;
+			background: #fff;
+			animation: prihod 0.35s ease-out;
+		}
+		.dogodek:hover { border-color: var(--modra); }
+		.dogodek.izbran { border-color: var(--modra); box-shadow: 0 0 0 2px #bfdbfe; }
+		.dogodek strong { display: block; }
+		.dogodek small { color: var(--sivo); display: block; }
+		.oznaka { display: inline-block; font-size: 0.75rem; padding: 0 6px; border-radius: 4px; background: #eef2f7; color: var(--sivo); margin-top: 6px; }
+		.oznaka.FINISHED { background: #dcfce7; color: var(--zelena); }
+		.oznaka.LIVE { background: #fee2e2; color: var(--rdeca); }
+		@keyframes prihod { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+		@media (prefers-reduced-motion: reduce) { .dogodek { animation: none; } }
+		dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+		dt { color: var(--sivo); }
+		dd { margin: 0; }
+		footer { color: var(--sivo); font-size: 0.85rem; }
+	</style>
+	<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+	<h1>SportSync – dogodki prek gRPC</h1>
+	<p class="podnaslov">Stran → REST most (gRPC odjemalec) → gRPC strežnik <code>SportSyncStoritev</code> na :9090 (protobuf).</p>
+
+	<section class="kartica">
+		<div class="filtri">
+			<label>Šport
+				<select id="sport">
+					<option value="">Vsi športi</option>
+					<option value="FOOTBALL">Nogomet</option>
+					<option value="F1">Formula 1</option>
+					<option value="BASKETBALL">Košarka</option>
+				</select>
+			</label>
+			<label>Ekipa <select id="ekipa"><option value="">Vse ekipe</option></select></label>
+			<button class="glavni" id="isci" type="button">Naloži dogodke</button>
+			<button id="pretok" type="button">Pretok v živo</button>
+			<button id="ustavi" type="button" disabled>Ustavi</button>
+		</div>
+		<p class="stanje" id="stanje" aria-live="polite"></p>
+		<p class="napaka" id="napaka" role="alert"></p>
+	</section>
+
+	<section class="kartica">
+		<h2>Dogodki</h2>
+		<div class="mreza" id="dogodki"></div>
+	</section>
+
+	<section class="kartica" id="podrobnostiKartica" hidden>
+		<h2>Podrobnosti dogodka <small>(RPC PodrobnostiDogodka)</small></h2>
+		<dl id="podrobnosti"></dl>
+	</section>
+
+	<footer>RPC klici: SeznamEkip, IsciDogodke, PodrobnostiDogodka (preprosti) in PretokDogodkov (server-side streaming).</footer>
+</main>
+</body>
+</html>

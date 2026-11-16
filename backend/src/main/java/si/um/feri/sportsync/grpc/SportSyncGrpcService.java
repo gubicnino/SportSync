@@ -1,0 +1,124 @@
+package si.um.feri.sportsync.grpc;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+import io.grpc.Status;
+import io.grpc.stub.ServerCallStreamObserver;
+import io.grpc.stub.StreamObserver;
+import si.um.feri.sportsync.grpc.proto.Dogodek;
+import si.um.feri.sportsync.grpc.proto.DogodekZahtevek;
+import si.um.feri.sportsync.grpc.proto.DogodkiOdgovor;
+import si.um.feri.sportsync.grpc.proto.DogodkiZahtevek;
+import si.um.feri.sportsync.grpc.proto.Ekipa;
+import si.um.feri.sportsync.grpc.proto.EkipeOdgovor;
+import si.um.feri.sportsync.grpc.proto.EkipeZahtevek;
+import si.um.feri.sportsync.grpc.proto.PretokZahtevek;
+import si.um.feri.sportsync.grpc.proto.Sport;
+import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
+import si.um.feri.sportsync.xmljson.povezava.PovezanDogodek;
+import si.um.feri.sportsync.xmljson.povezava.PovezaniPodatki;
+
+/**
+ * Streznisi del storitve {@code SportSyncStoritev} iz {@code sportsync.proto}. Podatki so dogodki
+ * in ekipe iz nalog 1–2 ({@code data/*.xml}), nalozeni enkrat ob zagonu.
+ */
+public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStoritevImplBase {
+
+	static final int PRIVZETI_ZAMIK_MS = 600;
+	private static final int NAJVECJI_ZAMIK_MS = 5000;
+
+	private final List<PovezanDogodek> dogodki;
+	private final List<si.um.feri.sportsync.xmljson.model.Ekipa> ekipe;
+
+	public SportSyncGrpcService(PovezaniPodatki podatki) {
+		this.dogodki = podatki.dogodki().stream()
+				.sorted(Comparator.comparing(PovezanDogodek::datum, Comparator.nullsLast(Comparator.naturalOrder()))
+						.thenComparing(PovezanDogodek::ura, Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+		this.ekipe = List.copyOf(podatki.ekipe().values());
+	}
+
+	@Override
+	public void seznamEkip(EkipeZahtevek zahtevek, StreamObserver<EkipeOdgovor> odgovor) {
+		if (!veljavenSport(zahtevek.getSport(), odgovor)) {
+			return;
+		}
+		EkipeOdgovor.Builder rezultat = EkipeOdgovor.newBuilder();
+		ekipe.stream()
+				.filter(e -> ustrezaSportu(zahtevek.getSport(), e.sport()))
+				.map(ProtoMapper::ekipa)
+				.forEach(rezultat::addEkipe);
+		odgovor.onNext(rezultat.build());
+		odgovor.onCompleted();
+	}
+
+	@Override
+	public void isciDogodke(DogodkiZahtevek zahtevek, StreamObserver<DogodkiOdgovor> odgovor) {
+		if (!veljavenSport(zahtevek.getSport(), odgovor)) {
+			return;
+		}
+		List<Dogodek> najdeni = filtriraj(zahtevek.getSport(), zahtevek.getEkipaId());
+		odgovor.onNext(DogodkiOdgovor.newBuilder().addAllDogodki(najdeni).setSkupaj(najdeni.size()).build());
+		odgovor.onCompleted();
+	}
+
+	@Override
+	public void podrobnostiDogodka(DogodekZahtevek zahtevek, StreamObserver<Dogodek> odgovor) {
+		dogodki.stream()
+				.filter(d -> d.id().equals(zahtevek.getId()))
+				.findFirst()
+				.map(ProtoMapper::dogodek)
+				.ifPresentOrElse(d -> {
+					odgovor.onNext(d);
+					odgovor.onCompleted();
+				}, () -> odgovor.onError(Status.NOT_FOUND
+						.withDescription("Dogodek '" + zahtevek.getId() + "' ne obstaja.")
+						.asRuntimeException()));
+	}
+
+	/** Server-side streaming: vsak dogodek je svoje sporocilo, med njimi je kratek premor. */
+	@Override
+	public void pretokDogodkov(PretokZahtevek zahtevek, StreamObserver<Dogodek> odgovor) {
+		if (!veljavenSport(zahtevek.getSport(), odgovor)) {
+			return;
+		}
+		int zamik = zahtevek.getZamikMs() <= 0 ? PRIVZETI_ZAMIK_MS : Math.min(zahtevek.getZamikMs(), NAJVECJI_ZAMIK_MS);
+		ServerCallStreamObserver<Dogodek> tok = (ServerCallStreamObserver<Dogodek>) odgovor;
+		try {
+			for (Dogodek dogodek : filtriraj(zahtevek.getSport(), zahtevek.getEkipaId())) {
+				if (tok.isCancelled()) {
+					return; // odjemalec je prekinil
+				}
+				tok.onNext(dogodek);
+				Thread.sleep(zamik);
+			}
+			tok.onCompleted();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			tok.onError(Status.CANCELLED.withDescription("Tok prekinjen.").asRuntimeException());
+		}
+	}
+
+	private List<Dogodek> filtriraj(Sport sport, String ekipaId) {
+		Predicate<PovezanDogodek> pogoj = d -> ustrezaSportu(sport, d.sport());
+		if (!ekipaId.isBlank()) {
+			pogoj = pogoj.and(d -> d.nastopaEkipa(ekipaId));
+		}
+		return dogodki.stream().filter(pogoj).map(ProtoMapper::dogodek).toList();
+	}
+
+	private static boolean ustrezaSportu(Sport zahtevan, si.um.feri.sportsync.xmljson.model.Sport dejanski) {
+		return zahtevan == Sport.SPORT_NEDOLOCEN || Objects.equals(ProtoMapper.sport(dejanski), zahtevan);
+	}
+
+	private static boolean veljavenSport(Sport sport, StreamObserver<?> odgovor) {
+		if (sport == Sport.UNRECOGNIZED) {
+			odgovor.onError(Status.INVALID_ARGUMENT.withDescription("Neznan sport.").asRuntimeException());
+			return false;
+		}
+		return true;
+	}
+}

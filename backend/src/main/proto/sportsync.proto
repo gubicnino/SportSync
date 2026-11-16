@@ -1,0 +1,85 @@
+// Naloga 5 (gRPC): definicija storitve in sporocil za dogodke iz data/dogodki.xml in data/ekipe.xml.
+// Ob "mvnw compile" protobuf-maven-plugin iz te datoteke generira Java razrede in nastavke (stub).
+syntax = "proto3";
+
+package sportsync;
+
+option java_package = "si.um.feri.sportsync.grpc.proto";
+option java_multiple_files = true;
+
+enum Sport {
+  SPORT_NEDOLOCEN = 0; // v zahtevku pomeni "vsi sporti"
+  FOOTBALL = 1;
+  F1 = 2;
+  BASKETBALL = 3;
+}
+
+// --- podatkovna tipa ---
+
+message Ekipa {
+  string id = 1;
+  Sport sport = 2;
+  string ime = 3;
+  string kratko_ime = 4;
+  string tekmovanje = 5;
+  string mesto = 6;
+  int32 ustanovljena = 7;
+}
+
+message Dogodek {
+  string id = 1;
+  Sport sport = 2;
+  string tip = 3;
+  string tekmovanje = 4;
+  string naslov = 5;
+  string datum = 6;       // YYYY-MM-DD
+  string ura = 7;         // HH:mm (UTC)
+  string prizorisce = 8;
+  string status = 9;
+  Ekipa domaci = 10;      // pri F1 ni nastavljen
+  Ekipa gostje = 11;
+  string rezultat = 12;   // "2 : 1", "1. Lando Norris" ali "-"
+}
+
+// --- zahtevki ---
+
+message EkipeZahtevek {
+  Sport sport = 1;        // SPORT_NEDOLOCEN = vse ekipe
+}
+
+message DogodkiZahtevek {
+  Sport sport = 1;        // SPORT_NEDOLOCEN = vsi sporti
+  string ekipa_id = 2;    // prazno = vse ekipe
+}
+
+message DogodekZahtevek {
+  string id = 1;
+}
+
+message PretokZahtevek {
+  Sport sport = 1;
+  string ekipa_id = 2;
+  int32 zamik_ms = 3;     // premor med dogodki v toku (0 = privzeto)
+}
+
+// --- odgovori ---
+
+message EkipeOdgovor {
+  repeated Ekipa ekipe = 1;
+}
+
+message DogodkiOdgovor {
+  repeated Dogodek dogodki = 1;
+  int32 skupaj = 2;
+}
+
+service SportSyncStoritev {
+  // preprost RPC: seznam ekip (za izbirni seznam na strani)
+  rpc SeznamEkip (EkipeZahtevek) returns (EkipeOdgovor);
+  // preprost RPC: vsi dogodki, ki ustrezajo filtru, v enem odgovoru
+  rpc IsciDogodke (DogodkiZahtevek) returns (DogodkiOdgovor);
+  // preprost RPC: en dogodek po ID-ju (NOT_FOUND, ce ga ni)
+  rpc PodrobnostiDogodka (DogodekZahtevek) returns (Dogodek);
+  // server-side streaming RPC: dogodki po vrsti datuma, eden za drugim
+  rpc PretokDogodkov (PretokZahtevek) returns (stream Dogodek);
+}
