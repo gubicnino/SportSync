@@ -29,6 +29,11 @@ public class XmlLoader {
 				beri(mapa.resolve("uporabniki.xml"), Uporabnik.class));
 	}
 
+	/** Prebere dodatno datoteko z dogodki v enaki obliki kot {@code dogodki.xml}. */
+	public List<Dogodek> naloziDogodke(Path datoteka) {
+		return beri(datoteka, Dogodek.class);
+	}
+
 	private <T> List<T> beri(Path datoteka, Class<T> tip) {
 		if (!Files.isRegularFile(datoteka)) {
 			throw new IllegalArgumentException("Manjka datoteka " + datoteka.toAbsolutePath().normalize());

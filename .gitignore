@@ -1,3 +1,5 @@
 backend/output/
 .env
 docs/
+pipe-server/bin/
+pipe-server/obj/

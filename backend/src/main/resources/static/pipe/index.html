@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>SportSync – lestvice prek poimenovane cevi</title>
+	<style>
+		:root {
+			--ozadje: #f5f7fa;
+			--kartica: #ffffff;
+			--besedilo: #1f2933;
+			--sivo: #616e7c;
+			--rob: #dde3ea;
+			--modra: #2563eb;
+			--zelena: #16a34a;
+			--rumena: #b45309;
+			--rdeca: #dc2626;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+			background: var(--ozadje);
+			color: var(--besedilo);
+			line-height: 1.5;
+		}
+		main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+		header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+		h1 { font-size: 1.6rem; margin: 0 0 4px; }
+		h2 { font-size: 1.1rem; margin: 0 0 12px; }
+		h2 small { color: var(--sivo); font-weight: normal; }
+		.podnaslov { color: var(--sivo); margin: 0; }
+		.kartica { background: var(--kartica); border: 1px solid var(--rob); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+		.filtri { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+		.filtri label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--sivo); gap: 4px; }
+		select, button { font: inherit; padding: 6px 12px; border: 1px solid var(--rob); border-radius: 6px; background: #fff; color: var(--besedilo); }
+		select { min-width: 220px; }
+		button { cursor: pointer; }
+		button.glavni { background: var(--modra); border-color: var(--modra); color: #fff; }
+		button:disabled { opacity: 0.5; cursor: default; }
+
+		.povezava { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--rob); border-radius: 999px; background: #fff; font-size: 0.9rem; max-width: 460px; }
+		.pika { width: 10px; height: 10px; border-radius: 50%; background: var(--sivo); flex: none; }
+		.povezava.da .pika { background: var(--zelena); }
+		.povezava.ne .pika { background: var(--rdeca); animation: utrip 1.2s ease-in-out infinite; }
+		@keyframes utrip { 50% { opacity: 0.3; } }
+		@media (prefers-reduced-motion: reduce) { .povezava.ne .pika { animation: none; } }
+		.povezava small { color: var(--sivo); display: block; font-variant-numeric: tabular-nums; }
+
+		.stanje { color: var(--sivo); font-size: 0.9rem; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+		.stanje:empty, .napaka:empty, .opozorilo:empty { display: none; }
+		.napaka { color: var(--rdeca); font-weight: 600; margin: 12px 0 0; }
+		.opozorilo { background: #fef3c7; color: var(--rumena); border-radius: 6px; padding: 8px 12px; margin: 12px 0 0; }
+
+		table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+		th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--rob); }
+		th { color: var(--sivo); font-weight: 600; font-size: 0.85rem; }
+		th:nth-child(2), td:nth-child(2) { text-align: left; }
+		tbody tr { cursor: pointer; }
+		tbody tr:hover { background: #f0f5ff; }
+		tbody tr.izbran { background: #dbeafe; }
+		td.tocke { font-weight: 700; }
+		.forma { display: inline-flex; gap: 3px; }
+		.izid { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; color: #fff; }
+		.izid.Z { background: var(--zelena); }
+		.izid.R { background: #94a3b8; }
+		.izid.P { background: var(--rdeca); }
+		.prazno { color: var(--sivo); }
+
+		.stevilke { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+		.stevilka { border: 1px solid var(--rob); border-radius: 8px; padding: 10px 12px; }
+		.stevilka b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+		.stevilka span { color: var(--sivo); font-size: 0.85rem; }
+		.dva { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+		@media (max-width: 720px) { .dva { grid-template-columns: 1fr; } }
+		ul.tekme { list-style: none; padding: 0; margin: 0; }
+		ul.tekme li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rob); }
+		ul.tekme li small { color: var(--sivo); margin-left: auto; }
+		footer { color: var(--sivo); font-size: 0.85rem; }
+		code { font-size: 0.9em; }
+	</style>
+	<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+	<header>
+		<div>
+			<h1>SportSync – lestvice in statistika</h1>
+			<p class="podnaslov">Stran → REST most (Spring, odjemalec cevi) → poimenovana cev → <b>SportSync Stats Engine</b> (C# / .NET).</p>
+		</div>
+		<div class="povezava" id="povezava" aria-live="polite">
+			<span class="pika"></span>
+			<div><span id="povezavaNaslov">Preverjam strežnik …</span><small id="povezavaPodrobno"></small></div>
+		</div>
+	</header>
+
+	<section class="kartica">
+		<div class="filtri">
+			<label>Tekmovanje <select id="tekmovanje"></select></label>
+			<button class="glavni" id="izracunaj" type="button">Izračunaj lestvico</button>
+		</div>
+		<p class="stanje" id="stanje"></p>
+		<p class="opozorilo" id="opozorilo" role="status"></p>
+		<p class="napaka" id="napaka" role="alert"></p>
+	</section>
+
+	<section class="kartica" id="lestvicaKartica" hidden>
+		<h2 id="lestvicaNaslov">Lestvica</h2>
+		<table>
+			<thead id="lestvicaGlava"></thead>
+			<tbody id="lestvica"></tbody>
+		</table>
+		<div class="stevilke" id="povzetek"></div>
+		<p class="stanje" id="izpuscene"></p>
+	</section>
+
+	<section class="kartica" id="ekipaKartica" hidden>
+		<h2 id="ekipaNaslov">Ekipa</h2>
+		<div class="stevilke" id="ekipaStevilke"></div>
+		<div class="dva" style="margin-top: 16px">
+			<div><h2>Zadnje tekme</h2><ul class="tekme" id="ekipaZadnje"></ul></div>
+			<div><h2>Doma / v gosteh</h2><table><thead><tr><th></th><th>Kje</th><th>OT</th><th>Z</th><th>R</th><th>P</th><th>Goli</th><th>% zmag</th></tr></thead><tbody id="ekipaDomaGosti"></tbody></table></div>
+		</div>
+		<p class="stanje" id="ekipaStanje"></p>
+	</section>
+
+	<footer>Sporočila: <code>PING</code>, <code>IZRACUNAJ_LESTVICO</code>, <code>STATISTIKA_EKIPE</code> (okvir: 4-bajtna dolžina + JSON). Klik na vrstico lestvice prikaže statistiko ekipe.</footer>
+</main>
+</body>
+</html>
