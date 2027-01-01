@@ -17,11 +17,15 @@ import org.springframework.context.annotation.Configuration;
 public class OpenDataConfig {
 
 	@Bean
-	SportActivityService sportActivityService(
+	PxLoader pxLoader(
 			@Value("${opendata.px-url:}") String url,
 			@Value("${opendata.px-file:data/0887601S.PX}") String datoteka,
 			@Value("${opendata.timeout-ms:10000}") long casovnaOmejitevMs) {
-		PxLoader nalagalnik = new PxLoader(url, Path.of(datoteka), Duration.ofMillis(casovnaOmejitevMs));
+		return new PxLoader(url, Path.of(datoteka), Duration.ofMillis(casovnaOmejitevMs));
+	}
+
+	@Bean
+	SportActivityService sportActivityService(PxLoader nalagalnik) {
 		return new SportActivityService(nalagalnik.nalozi());
 	}
 }

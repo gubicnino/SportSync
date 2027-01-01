@@ -24,6 +24,7 @@ message Ekipa {
   string tekmovanje = 5;
   string mesto = 6;
   int32 ustanovljena = 7;
+  string grb_url = 8;
 }
 
 message Dogodek {
@@ -43,6 +44,14 @@ message Dogodek {
 
 // --- zahtevki ---
 
+// kar spremlja uporabnik: dogodek ustreza, ce je iz celega sporta, v njem nastopa
+// ena od ekip ali ga je uporabnik dodal sam
+message Spremljano {
+  repeated Sport celi_sporti = 1;
+  repeated string ekipe = 2;
+  int64 uporabnik_id = 3;
+}
+
 message EkipeZahtevek {
   Sport sport = 1;        // SPORT_NEDOLOCEN = vse ekipe
 }
@@ -50,6 +59,11 @@ message EkipeZahtevek {
 message DogodkiZahtevek {
   Sport sport = 1;        // SPORT_NEDOLOCEN = vsi sporti
   string ekipa_id = 2;    // prazno = vse ekipe
+  string od_datuma = 3;   // YYYY-MM-DD, prazno = brez omejitve
+  string do_datuma = 4;
+  string status = 5;      // SCHEDULED, LIVE, FINISHED ...; prazno = vsi
+  string iskanje = 6;     // del naslova, tekmovanja ali prizorisca
+  Spremljano spremljano = 7; // ce ni nastavljeno, se vrnejo vsi dogodki
 }
 
 message DogodekZahtevek {
@@ -60,6 +74,11 @@ message PretokZahtevek {
   Sport sport = 1;
   string ekipa_id = 2;
   int32 zamik_ms = 3;     // premor med dogodki v toku (0 = privzeto)
+  string od_datuma = 4;
+  string do_datuma = 5;
+  string status = 6;
+  string iskanje = 7;
+  Spremljano spremljano = 8;
 }
 
 // --- odgovori ---

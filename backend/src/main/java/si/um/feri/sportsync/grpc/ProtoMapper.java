@@ -21,6 +21,7 @@ final class ProtoMapper {
 		if (e.kratkoIme() != null) b.setKratkoIme(e.kratkoIme());
 		if (e.tekmovanje() != null) b.setTekmovanje(e.tekmovanje());
 		if (e.mesto() != null) b.setMesto(e.mesto());
+		if (e.grbUrl() != null) b.setGrbUrl(e.grbUrl());
 		if (e.ustanovljena() != null) b.setUstanovljena(e.ustanovljena());
 		return b.build();
 	}

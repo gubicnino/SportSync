@@ -3,10 +3,13 @@ package si.um.feri.sportsync.pipe;
 import java.nio.file.Path;
 import java.time.Duration;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import si.um.feri.sportsync.sport.SkupniPodatki;
 
 /**
  * Naloga 7 (poimenovane cevi): odjemalec cevi do C# streznika {@code pipe-server} in storitev, ki
@@ -31,7 +34,12 @@ public class PipeConfig {
 			PipeOdjemalec pipeOdjemalec,
 			@Value("${pipe.name:sportsync-stats}") String ime,
 			@Value("${xmljson.data-dir:data}") String mapaPodatkov,
-			@Value("${pipe.extra-matches:rezultati-sezona.xml}") String dodatneTekme) {
+			@Value("${pipe.extra-matches:rezultati-sezona.xml}") String dodatneTekme,
+			ObjectProvider<SkupniPodatki> baza) {
+		SkupniPodatki izBaze = baza.getIfAvailable();
+		if (izBaze != null) {
+			return new StatistikaService(pipeOdjemalec, Povezava.opisCevi(ime), izBaze::uradni);
+		}
 		return new StatistikaService(pipeOdjemalec, Povezava.opisCevi(ime), Path.of(mapaPodatkov), dodatneTekme);
 	}
 }

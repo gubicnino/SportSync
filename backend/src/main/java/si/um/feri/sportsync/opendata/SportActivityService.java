@@ -31,16 +31,23 @@ public class SportActivityService {
 	static final String KODA_SKUPAJ = "TOT";
 	static final String OPSI_URL = "https://podatki.gov.si/dataset/surs0887601s";
 
-	private final SportActivityPodatki podatki;
-	private final Map<List<String>, Double> delezi = new HashMap<>();
+	private volatile SportActivityPodatki podatki;
+	private volatile Map<List<String>, Double> delezi;
 
 	public SportActivityService(SportActivityPodatki podatki) {
-		this.podatki = podatki;
-		for (SportActivityEntry z : podatki.zapisi()) {
+		osvezi(podatki);
+	}
+
+	/** Zamenja tabelo z novejso (naloga 6: periodicno osvezevanje). */
+	public final void osvezi(SportActivityPodatki novi) {
+		Map<List<String>, Double> noviDelezi = new HashMap<>();
+		for (SportActivityEntry z : novi.zapisi()) {
 			if (z.delez() != null) {
-				delezi.put(kljuc(z.leto(), z.spol(), z.starostnaSkupina(), z.pogostost()), z.delez());
+				noviDelezi.put(kljuc(z.leto(), z.spol(), z.starostnaSkupina(), z.pogostost()), z.delez());
 			}
 		}
+		delezi = noviDelezi;
+		podatki = novi;
 	}
 
 	/** Privzeto: zadnje leto, oba spola skupaj, vse starostne skupine skupaj. */

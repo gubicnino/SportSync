@@ -40,7 +40,7 @@ class F1ParserTest {
 		Document doc = html("""
 				<a href="/en/racing/2026/pre-season-testing-1"><span>TESTING</span><p>Bahrain</p></a>
 				<a href="/en/racing/2026/italy"><span><span>ROUND 13</span><span>04 - 06 Sep</span></span><p>Italy</p></a>
-				<a href="/en/racing/2026/mexico"><span><span>ROUND 20</span><span>30 OCT - 01 NOV</span></span><p>Mexico</p></a>
+				<a href="/en/racing/2026/mexico"><span><span>Round 20</span><span>30 OCT - 01 NOV</span></span><p>Mexico</p></a>
 				<a href="/en/racing/2026/australia"><span><span>ROUND 1</span><span>06 - 08 Mar</span></span><p>Australia</p></a>
 				""");
 

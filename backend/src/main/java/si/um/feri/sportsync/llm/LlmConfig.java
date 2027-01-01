@@ -35,7 +35,7 @@ public class LlmConfig {
 			@Value("${llm.base-url:https://openrouter.ai/api/v1}") String url,
 			@Value("${llm.models}") String modeli,
 			@Value("${llm.timeout-ms:90000}") long casovnaOmejitevMs) {
-		List<String> seznam = Arrays.stream(modeli.split(",")).map(String::strip).filter(m -> !m.isEmpty()).toList();
+		List<String> seznam = brezplacni(modeli);
 		OpenRouterClient odjemalec = new OpenRouterClient(ocistiKljuc(apiKljuc), url, seznam,
 				Duration.ofMillis(casovnaOmejitevMs));
 		if (odjemalec.jeNastavljen()) {
@@ -44,6 +44,17 @@ public class LlmConfig {
 			log.warn("OPENROUTER_API_KEY ni nastavljen: seznam ekip deluje, spored bo vrnil 503.");
 		}
 		return odjemalec;
+	}
+
+	/** Dovoljeni so samo modeli s pripono {@code :free}, da zahtevek nikoli ne more biti placljiv. */
+	static List<String> brezplacni(String modeli) {
+		List<String> seznam = Arrays.stream(modeli.split(",")).map(String::strip).filter(m -> !m.isEmpty()).toList();
+		for (String m : seznam) {
+			if (!m.endsWith(":free")) {
+				throw new IllegalArgumentException("Model '" + m + "' ni brezplacen (llm.models dovoli samo ':free').");
+			}
+		}
+		return seznam;
 	}
 
 	/** V .env se pogosto napise {@code KLJUC="vrednost"}; .properties bi narekovaje vzel dobesedno. */
