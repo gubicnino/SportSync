@@ -18,7 +18,7 @@ cd backend;  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=web"  # zale
 cd frontend; npm install; npm run dev                                   # vmesnik, port 5173
 ```
 
-Ob prvem obisku ustvarite račun: vpišete ime, izberete športe ter pri nogometu in košarki še ekipe. Nato se odpre vaš urnik.
+Ob prvem obisku ustvarite račun z uporabniškim imenom in geslom, nato izberete športe ter pri nogometu in košarki še ekipe. Nato se odpre vaš urnik.
 
 Ob prvem zagonu se tekme prenesejo v približno 15 sekundah, scraping strani formula1.com pa traja dobro minuto. Podatki ostanejo v `backend/baza/`, zato je naslednji zagon takojšen. Če imate bazo iz starejše različice, mapo `backend/baza/` izbrišite, saj se je shema spremenila.
 
@@ -65,19 +65,27 @@ flowchart LR
 
 Preizkus: na strani »Moj urnik« dodajte dogodek, nato mu nastavite stanje »Končano«. Obvestilo se pojavi takoj.
 
+## Prijava
+
+- `POST /api/racun` ustvari račun, `POST /api/racun/prijava` in `/odjava` začneta in končata sejo, `GET /api/racun` vrne prijavljenega uporabnika.
+- V bazi je samo zgoščeno geslo (BCrypt).
+- Seja je v piškotku `HttpOnly`, `SameSite=Strict` in velja 30 dni ali do ponovnega zagona zaledja.
+- Razred `Seja` brez prijave zavrne vse ostale poti pod `/api` (401). Uporabnika vedno določi seja, zato drugih urnikov, obvestil in ročnih dogodkov ni mogoče brati ali spreminjati.
+- Naslov koledarja ICS deluje brez prijave, ker ga bere zunanji koledar. Varuje ga naključen žeton v naslovu.
+
 ## Kaj lahko uporabnik naredi
 
-- ustvari račun in izbere športe in ekipe; šport brez izbrane ekipe (in vedno F1) spremlja v celoti
+- ustvari račun, se prijavi in izbere športe in ekipe; šport brez izbrane ekipe (in vedno F1) spremlja v celoti
 - na domači strani vidi samo dogodke, ki jih spremlja, in jih filtrira po športu, ekipi, stanju, tednu ali celi sezoni
 - dodaja, ureja in briše svoje dogodke (dogodki iz zunanjih virov so zaklenjeni, ročni ne vplivajo na lestvice)
-- kadarkoli spremeni izbiro v meniju računa (zgoraj desno), kjer račun tudi zamenja ali ustvari novega
+- kadarkoli spremeni izbiro v meniju računa (zgoraj desno), kjer se tudi odjavi; račun lahko izbriše
 - se na svoj urnik naroči prek naslova ICS
 - pregleduje lestvice in novice izbranih športov, podatke o F1 in odprte podatke o Sloveniji
 
 ## Omejitve
 
-- Gesel ni: račun je samo ime in se izbere v meniju. Zaledje in gRPC zato poslušata samo na `127.0.0.1`.
-- Ročno dodani dogodki nimajo lastnika, zato jih vidijo vsi računi na tem računalniku.
+- Povezava je brez HTTPS, notranji gRPC strežnik pa nima prijave, zato oba poslušata samo na `127.0.0.1`.
+- Pozabljenega gesla ni mogoče ponastaviti, ker račun nima e-naslova.
 - Urnik F1 je iz Jolpice, ki koledar nove sezone objavi pozneje kot formula1.com. Do takrat so datumi dirk na strani »Formula 1«.
 - Naslov ICS na `localhost` deluje za koledar na istem računalniku (npr. Outlook). Google Koledar ga ne doseže, zato za Google uporabite »Prenesi ICS« in uvoz.
 - ESPN nima uradne dokumentacije za ta API. Adapter je en razred (`EspnOdjemalec`), zato se da zamenjati s football-data.org in balldontlie, ki zahtevata ključ.

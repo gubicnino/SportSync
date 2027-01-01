@@ -5,24 +5,17 @@ const Kontekst = createContext(null)
 export const useAplikacija = () => useContext(Kontekst)
 
 /**
- * Skupno stanje: izbrani uporabnik, sporocila na dnu zaslona in povezava z event busom (SSE).
+ * Skupno stanje: prijavljeni uporabnik, sporocila na dnu zaslona in povezava z event busom (SSE).
  * "razlicica" se poveca ob vsaki spremembi podatkov v zaledju, da se odprte strani osvezijo.
  */
 export function AplikacijaProvider({ children }) {
   const [razlicica, setRazlicica] = useState({ dogodki: 0, viri: 0, obvestila: 0 })
   const [sporocila, setSporocila] = useState([])
-  const [povezan, setPovezan] = useState(false)
-  const [uporabnikId, setUporabnikId] = useState(() => Number(localStorage.getItem('uporabnik')) || null)
+  const [povezan, setPovezan] = useState(true)
+  const [uporabnik, setUporabnik] = useState() // undefined = se ne vemo, null = ni prijavljen
+  const [poskus, setPoskus] = useState(0)
   const stevec = useRef(0)
-
-  const [uporabniki, setUporabniki] = useState(null) // null = se ni prebrano
-  // brez izbranega racuna ali brez izbranih sportov se odpre uvajanje
-  const uporabnik = uporabniki?.find(u => u.id === uporabnikId && u.sporti.length) ?? null
-  useEffect(() => {
-    if (povezan) klic('/api/uporabniki').then(setUporabniki, () => {})
-  }, [povezan])
-  const izbranId = useRef(null)
-  useEffect(() => { izbranId.current = uporabnik?.id ?? null }, [uporabnik])
+  const prekinjen = useRef(false)
 
   const sporoci = useCallback((besedilo, vrsta = 'info') => {
     const id = ++stevec.current
@@ -31,17 +24,40 @@ export function AplikacijaProvider({ children }) {
   }, [])
 
   const povecaj = useCallback(kljuc => setRazlicica(r => ({ ...r, [kljuc]: r[kljuc] + 1 })), [])
+  const poskusiZnova = useCallback(() => setPoskus(n => n + 1), [])
 
+  // kdo je prijavljen; ponovi se, dokler zaledje ne odgovori, in ob vsaki zavrnitvi (401)
   useEffect(() => {
+    let veljaven = true
+    let cakanje
+    klic('/api/racun').then(
+      u => { if (veljaven) { setUporabnik(u); setPovezan(true) } },
+      () => { if (veljaven) { setPovezan(false); cakanje = setTimeout(poskusiZnova, 3000) } },
+    )
+    return () => { veljaven = false; clearTimeout(cakanje) }
+  }, [poskus, poskusiZnova])
+  useEffect(() => {
+    addEventListener('niprijave', poskusiZnova)
+    return () => removeEventListener('niprijave', poskusiZnova)
+  }, [poskusiZnova])
+
+  const id = uporabnik?.id
+  useEffect(() => {
+    if (!id) return
     let tok
-    let prekinjen = false
+    let cakanje
     const obOdprtju = () => {
       setPovezan(true)
       // med izpadom smo lahko kaj zamudili
-      if (prekinjen) ['dogodki', 'viri', 'obvestila'].forEach(povecaj)
-      prekinjen = false
+      if (prekinjen.current) ['dogodki', 'viri', 'obvestila'].forEach(povecaj)
+      prekinjen.current = false
     }
-    const obNapaki = () => { prekinjen = true; setPovezan(false) }
+    const obNapaki = () => {
+      prekinjen.current = true
+      setPovezan(false)
+      // po zavrnjenem zahtevku brskalnik ne poskusa vec sam; preverimo prijavo in odpremo nov tok
+      if (tok.readyState === EventSource.CLOSED) cakanje = setTimeout(poskusiZnova, 3000)
+    }
     const obSporocilu = e => {
       const { vrsta, podatki } = JSON.parse(e.data)
       if (vrsta === 'vir') {
@@ -49,7 +65,7 @@ export function AplikacijaProvider({ children }) {
         if (podatki.vir === 'ESPN' || podatki.vir === 'JOLPICA') povecaj('dogodki')
       } else if (vrsta === 'dogodek') {
         povecaj('dogodki')
-      } else if (vrsta === 'obvestilo' && podatki.uporabnikId === izbranId.current) {
+      } else if (vrsta === 'obvestilo') {
         povecaj('obvestila')
         sporoci(podatki.besedilo, 'obvestilo')
       }
@@ -64,35 +80,30 @@ export function AplikacijaProvider({ children }) {
     // Brskalnik dovoli le 6 povezav na streznik. Zapuscena stran (shranjena za gumb "nazaj") bi
     // svojo obdrzala, zato jo zapremo in ob vrnitvi odpremo znova.
     const obOdhodu = () => tok.close()
-    const obVrnitvi = e => { if (e.persisted) { prekinjen = true; povezi() } }
+    const obVrnitvi = e => { if (e.persisted) { prekinjen.current = true; povezi() } }
     povezi()
     addEventListener('pagehide', obOdhodu)
     addEventListener('pageshow', obVrnitvi)
     return () => {
       removeEventListener('pagehide', obOdhodu)
       removeEventListener('pageshow', obVrnitvi)
+      clearTimeout(cakanje)
       tok.close()
     }
-  }, [povecaj, sporoci])
+  }, [id, poskus, povecaj, poskusiZnova, sporoci])
 
-  const izberiUporabnika = useCallback(id => {
-    if (id) localStorage.setItem('uporabnik', id)
-    else localStorage.removeItem('uporabnik')
-    setUporabnikId(id)
-  }, [])
-  const shraniUporabnika = useCallback(u => {
-    setUporabniki(s => s.some(x => x.id === u.id) ? s.map(x => x.id === u.id ? u : x) : [...s, u])
-    izberiUporabnika(u.id)
-  }, [izberiUporabnika])
-  const odstraniUporabnika = useCallback(id => {
-    setUporabniki(s => s.filter(x => x.id !== id))
-    izberiUporabnika(null)
-  }, [izberiUporabnika])
+  const odjavi = useCallback(async () => {
+    try {
+      await klic('/api/racun/odjava', { metoda: 'POST' })
+      setUporabnik(null)
+    } catch (e) {
+      sporoci(e.message, 'slabo')
+    }
+  }, [sporoci])
 
   const vrednost = useMemo(() => ({
-    razlicica, povecaj, sporoci, povezan, uporabniki, uporabnik,
-    izberiUporabnika, shraniUporabnika, odstraniUporabnika,
-  }), [razlicica, povecaj, sporoci, povezan, uporabniki, uporabnik, izberiUporabnika, shraniUporabnika, odstraniUporabnika])
+    razlicica, povecaj, sporoci, povezan, uporabnik, nastaviUporabnika: setUporabnik, odjavi,
+  }), [razlicica, povecaj, sporoci, povezan, uporabnik, odjavi])
 
   return (
     <Kontekst.Provider value={vrednost}>

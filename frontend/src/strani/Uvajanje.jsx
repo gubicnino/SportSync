@@ -12,16 +12,16 @@ const OPISI = {
 const VPRASANJE = { FOOTBALL: 'Katere nogometne ekipe spremljate?', BASKETBALL: 'Katere košarkarske ekipe spremljate?' }
 
 /**
- * Ustvarjanje racuna v najvec treh korakih: ime in sporti, nato ekipe za vsak izbran sport (F1 ekip nima).
- * Ista stran s podanim racunom sluzi za poznejse urejanje izbire.
+ * Izbira v najvec treh korakih: sporti, nato ekipe za vsak izbran sport (F1 ekip nima).
+ * Odpre se takoj po registraciji, pozneje pa sluzi za urejanje izbire.
  */
 export default function Uvajanje({ racun }) {
-  const { uporabniki, izberiUporabnika, shraniUporabnika, odstraniUporabnika, razlicica, sporoci } = useAplikacija()
+  const { nastaviUporabnika, razlicica, sporoci } = useAplikacija()
   const pojdi = useNavigate()
   const [korak, setKorak] = useState(0)
-  const [ime, setIme] = useState(racun?.ime ?? '')
-  const [sporti, setSporti] = useState(racun?.sporti ?? [])
-  const [izbrane, setIzbrane] = useState(racun?.ekipe ?? [])
+  const prvic = !racun.sporti.length
+  const [sporti, setSporti] = useState(racun.sporti)
+  const [izbrane, setIzbrane] = useState(racun.ekipe)
   const [napaka, setNapaka] = useState(null)
   const [dela, setDela] = useState(false)
   const [brisanje, setBrisanje] = useState(false)
@@ -46,11 +46,8 @@ export default function Uvajanje({ racun }) {
     if (!zadnji) return setKorak(korak + 1)
     setDela(true)
     try {
-      const telo = { ime, sporti, ekipe: izbrane }
-      shraniUporabnika(racun
-        ? await klic('/api/uporabniki/' + racun.id, { metoda: 'PUT', telo })
-        : await klic('/api/uporabniki', { metoda: 'POST', telo }))
-      if (racun) sporoci('Izbira je shranjena.')
+      nastaviUporabnika(await klic('/api/racun/izbira', { metoda: 'PUT', telo: { sporti, ekipe: izbrane } }))
+      if (!prvic) sporoci('Izbira je shranjena.')
       pojdi('/')
     } catch (err) {
       setNapaka(err.message)
@@ -60,9 +57,9 @@ export default function Uvajanje({ racun }) {
 
   async function izbrisi() {
     try {
-      await klic('/api/uporabniki/' + racun.id, { metoda: 'DELETE' })
+      await klic('/api/racun', { metoda: 'DELETE' })
       pojdi('/')
-      odstraniUporabnika(racun.id)
+      nastaviUporabnika(null)
     } catch (err) {
       setNapaka(err.message)
     }
@@ -78,11 +75,8 @@ export default function Uvajanje({ racun }) {
       )}
       {!sport ? (
         <>
-          <h1 ref={naslov} tabIndex="-1">{racun ? 'Vaši športi in ekipe' : 'Kaj spremljate?'}</h1>
-          <p>{racun ? 'Urnik, lestvice in novice se prilagodijo izbiri.' : 'Izberite svoje športe in pripravili vam bomo urnik tekem in dirk.'}</p>
-          <label className="ime">Vaše ime
-            <input value={ime} maxLength="50" required autoComplete="given-name" onChange={e => setIme(e.target.value)} />
-          </label>
+          <h1 ref={naslov} tabIndex="-1">{prvic ? 'Kaj spremljate?' : 'Vaši športi in ekipe'}</h1>
+          <p>{prvic ? `Pozdravljeni, ${racun.ime}. Izberite svoje športe in pripravili vam bomo urnik tekem in dirk.` : 'Urnik, lestvice in novice se prilagodijo izbiri.'}</p>
           <div className="sporti" role="group" aria-label="Športi">
             {Object.entries(SPORTI).map(([k, oznaka]) => (
               <button key={k} type="button" className={k} aria-pressed={sporti.includes(k)}
@@ -103,21 +97,13 @@ export default function Uvajanje({ racun }) {
       {napaka && <p className="napaka" role="alert">{napaka}</p>}
       <div className="koncni">
         {korak > 0 && <button type="button" onClick={() => setKorak(korak - 1)}>Nazaj</button>}
-        {racun && korak === 0 && <button type="button" onClick={() => pojdi('/')}>Prekliči</button>}
+        {!prvic && korak === 0 && <button type="button" onClick={() => pojdi('/')}>Prekliči</button>}
         <span className="razmik tiho" aria-live="polite">{sport && izbranihTu > 0 && `${izbranihTu} ${sklon(izbranihTu, 'ekipa', 'ekipi', 'ekipe', 'ekip')}`}</span>
         <button className="glavni" disabled={dela}>
-          {!zadnji ? 'Naprej' : racun ? 'Shrani izbiro' : 'Pokaži moj urnik'}
+          {!zadnji ? 'Naprej' : prvic ? 'Pokaži moj urnik' : 'Shrani izbiro'}
         </button>
       </div>
-      {!racun && korak === 0 && uporabniki.length > 0 && (
-        <section className="obstojeci">
-          <h2>Že imate račun?</h2>
-          <div className="vVrsti">
-            {uporabniki.map(u => <button key={u.id} type="button" onClick={() => izberiUporabnika(u.id)}>{u.ime}</button>)}
-          </div>
-        </section>
-      )}
-      {racun && korak === 0 && (
+      {!prvic && korak === 0 && (
         <section className="obstojeci">
           {brisanje
             ? <button type="button" className="nevarno" onClick={izbrisi}>Res izbriši račun {racun.ime}</button>

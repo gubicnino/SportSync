@@ -4,6 +4,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -30,6 +32,9 @@ public class UporabnikEntiteta {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	private String ime;
+	/** BCrypt; {@code null} pri racunih iz casa pred prijavo. */
+	@JsonIgnore
+	private String geslo;
 	private String zeton = UUID.randomUUID().toString().replace("-", "");
 	/** Vsi izbrani sporti. */
 	@ElementCollection(fetch = FetchType.EAGER)
@@ -43,6 +48,9 @@ public class UporabnikEntiteta {
 	private Set<String> ekipe = new LinkedHashSet<>();
 
 	public boolean spremlja(PovezanDogodek d) {
-		return DogodkiService.jeRocni(d.id()) || celiSporti.contains(d.sport()) || ekipe.stream().anyMatch(d::nastopaEkipa);
+		if (DogodkiService.jeRocni(d.id())) {
+			return d.id().startsWith(DogodkiService.predpona(id)); // samo svoji
+		}
+		return celiSporti.contains(d.sport()) || ekipe.stream().anyMatch(d::nastopaEkipa);
 	}
 }

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,7 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import si.um.feri.sportsync.uporabnik.UporabnikRepozitorij;
+import si.um.feri.sportsync.uporabnik.Seja;
 import si.um.feri.sportsync.xmljson.Exporter;
 import si.um.feri.sportsync.xmljson.filter.EventFilter;
 import si.um.feri.sportsync.xmljson.filter.FilterKriteriji;
@@ -44,41 +43,40 @@ public class DogodkiController {
 
 	private final DogodkiService storitev;
 	private final SkupniPodatki podatki;
-	private final UporabnikRepozitorij uporabniki;
+	private final Seja seja;
 
-	public DogodkiController(DogodkiService storitev, SkupniPodatki podatki, UporabnikRepozitorij uporabniki) {
+	public DogodkiController(DogodkiService storitev, SkupniPodatki podatki, Seja seja) {
 		this.storitev = storitev;
 		this.podatki = podatki;
-		this.uporabniki = uporabniki;
+		this.seja = seja;
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public PovezanDogodek dodaj(@RequestBody Dogodek vnos) {
-		return storitev.dodaj(vnos);
+		return storitev.dodaj(seja.uporabnik().getId(), vnos);
 	}
 
 	@PutMapping("/{id}")
 	public PovezanDogodek uredi(@PathVariable String id, @RequestBody Dogodek vnos) {
-		return storitev.uredi(id, vnos);
+		return storitev.uredi(seja.uporabnik().getId(), id, vnos);
 	}
 
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void izbrisi(@PathVariable String id) {
-		storitev.izbrisi(id);
+		storitev.izbrisi(seja.uporabnik().getId(), id);
 	}
 
 	@PostMapping("/uvoz")
 	public Map<String, Integer> uvozi(@RequestParam MultipartFile datoteka) throws IOException {
-		return Map.of("uvozenih", storitev.uvozi(datoteka.getBytes()));
+		return Map.of("uvozenih", storitev.uvozi(seja.uporabnik().getId(), datoteka.getBytes()));
 	}
 
-	/** Filter in zapis v XML/JSON sta ista kot v nalogi 1; z {@code uporabnik} se izvozi samo njegov urnik. */
+	/** Filter in zapis v XML/JSON sta ista kot v nalogi 1, izvozi pa se samo urnik prijavljenega uporabnika. */
 	@GetMapping("/izvoz")
 	public ResponseEntity<byte[]> izvozi(
 			@RequestParam(defaultValue = "json") String oblika,
-			@RequestParam(required = false) Long uporabnik,
 			@RequestParam(required = false) Sport sport,
 			@RequestParam(required = false) String ekipa,
 			@RequestParam(required = false) EventStatus status,
@@ -87,11 +85,10 @@ public class DogodkiController {
 			@RequestParam(defaultValue = "") String iskanje) {
 		String ekipaId = ekipa == null || ekipa.isBlank() ? null : ekipa;
 		String iskano = iskanje.strip().toLowerCase(java.util.Locale.ROOT);
-		var u = uporabnik == null ? null : uporabniki.findById(uporabnik)
-				.orElseThrow(() -> new NoSuchElementException("Uporabnik ne obstaja."));
+		var u = seja.uporabnik();
 		List<PovezanDogodek> dogodki = EventFilter
 				.filtriraj(podatki.vsi(), new FilterKriteriji(sport, ekipaId, null, status, od, doDatuma, null)).stream()
-				.filter(d -> u == null || u.spremlja(d))
+				.filter(u::spremlja)
 				.filter(d -> (d.naslov() + " " + d.tekmovanje() + " " + d.prizorisce())
 						.toLowerCase(java.util.Locale.ROOT).contains(iskano))
 				.toList();

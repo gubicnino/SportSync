@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { useAplikacija } from './Aplikacija.jsx'
+import Prijava from './strani/Prijava.jsx'
 import Uvajanje from './strani/Uvajanje.jsx'
 import Urnik from './strani/Urnik.jsx'
 import Lestvice from './strani/Lestvice.jsx'
@@ -17,15 +18,21 @@ const STRANI = [
 ]
 
 export default function App() {
-  const { uporabniki, uporabnik, povezan } = useAplikacija()
+  const { uporabnik, povezan, odjavi } = useAplikacija()
   const izpad = !povezan && <p className="izpad">Povezava z zaledjem ni vzpostavljena. Poskušam znova …</p>
-  if (!uporabniki) return izpad
-  if (!uporabnik) {
+  if (uporabnik === undefined) return izpad
+  // nov racun brez izbranih sportov najprej opravi uvajanje
+  if (!uporabnik?.sporti.length) {
     return (
       <>
-        <header className="glava"><div className="sirina"><Znak /></div></header>
+        <header className="glava">
+          <div className="sirina">
+            <Znak />
+            {uporabnik && <button className="odjava" onClick={odjavi}>Odjava</button>}
+          </div>
+        </header>
         {izpad}
-        <main className="sirina"><Uvajanje /></main>
+        <main className="sirina">{uporabnik ? <Uvajanje key={uporabnik.id} racun={uporabnik} /> : <Prijava />}</main>
       </>
     )
   }
@@ -42,7 +49,7 @@ export default function App() {
         </div>
       </header>
       {izpad}
-      {/* key: ob zamenjavi racuna se filtri in izbire zacnejo znova */}
+      {/* key: ob prijavi z drugim racunom se filtri in izbire zacnejo znova */}
       <main className="sirina" key={uporabnik.id}>
         <Routes>
           {strani.map(([pot, , Stran]) => <Route key={pot} path={pot} element={<Stran />} />)}
@@ -58,9 +65,9 @@ function Znak() {
   return <span className="znak"><img src="/favicon.svg" alt="" width="28" height="28" />SportSync</span>
 }
 
-/** Meni racuna: sprememba izbire, zamenjava racuna in nov racun. */
+/** Meni racuna: sprememba izbire in odjava. */
 function Racun() {
-  const { uporabniki, uporabnik, izberiUporabnika } = useAplikacija()
+  const { uporabnik, odjavi } = useAplikacija()
   const meni = useRef(null)
   const zapri = () => { meni.current.open = false }
   useEffect(() => {
@@ -73,15 +80,12 @@ function Racun() {
       document.removeEventListener('keydown', obTipki)
     }
   }, [])
-  const drugi = uporabniki.filter(u => u.id !== uporabnik.id)
   return (
     <details className="racun" ref={meni}>
       <summary>{uporabnik.ime}</summary>
       <div>
         <Link to="/izbira" onClick={zapri}>Uredi športe in ekipe</Link>
-        {drugi.length > 0 && <p className="tiho">Zamenjaj račun</p>}
-        {drugi.map(u => <button key={u.id} onClick={() => izberiUporabnika(u.id)}>{u.ime}</button>)}
-        <button className="locen" onClick={() => izberiUporabnika(null)}>Nov račun</button>
+        <button onClick={odjavi}>Odjava</button>
       </div>
     </details>
   )

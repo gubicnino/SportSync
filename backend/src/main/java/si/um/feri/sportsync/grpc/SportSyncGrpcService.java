@@ -99,13 +99,15 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 		}
 		int zamik = zahtevek.getZamikMs() <= 0 ? PRIVZETI_ZAMIK_MS : Math.min(zahtevek.getZamikMs(), NAJVECJI_ZAMIK_MS);
 		ServerCallStreamObserver<Dogodek> tok = (ServerCallStreamObserver<Dogodek>) odgovor;
+		DogodkiZahtevek.Builder filter = DogodkiZahtevek.newBuilder()
+				.setSport(zahtevek.getSport()).setEkipaId(zahtevek.getEkipaId())
+				.setOdDatuma(zahtevek.getOdDatuma()).setDoDatuma(zahtevek.getDoDatuma())
+				.setStatus(zahtevek.getStatus()).setIskanje(zahtevek.getIskanje());
+		if (zahtevek.hasSpremljano()) {
+			filter.setSpremljano(zahtevek.getSpremljano());
+		}
 		try {
-			for (Dogodek dogodek : filtriraj(DogodkiZahtevek.newBuilder()
-					.setSport(zahtevek.getSport()).setEkipaId(zahtevek.getEkipaId())
-					.setOdDatuma(zahtevek.getOdDatuma()).setDoDatuma(zahtevek.getDoDatuma())
-					.setStatus(zahtevek.getStatus()).setIskanje(zahtevek.getIskanje())
-					.mergeSpremljano(zahtevek.getSpremljano())
-					.build())) {
+			for (Dogodek dogodek : filtriraj(filter.build())) {
 				if (tok.isCancelled()) {
 					return; // odjemalec je prekinil
 				}
@@ -140,10 +142,11 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 					.toLowerCase(Locale.ROOT).contains(iskano));
 		}
 		Spremljano s = z.getSpremljano();
-		if (s.getCeliSportiCount() + s.getEkipeCount() > 0) {
+		if (z.hasSpremljano()) {
 			Set<String> ekipe = Set.copyOf(s.getEkipeList());
-			pogoj = pogoj.and(d -> d.id().startsWith(DogodkiService.ROCNI)
-					|| s.getCeliSportiList().contains(ProtoMapper.sport(d.sport()))
+			String moji = DogodkiService.predpona(s.getUporabnikId());
+			pogoj = pogoj.and(d -> DogodkiService.jeRocni(d.id()) ? d.id().startsWith(moji)
+					: s.getCeliSportiList().contains(ProtoMapper.sport(d.sport()))
 					|| d.domaci() != null && ekipe.contains(d.domaci().id())
 					|| d.gostje() != null && ekipe.contains(d.gostje().id()));
 		}

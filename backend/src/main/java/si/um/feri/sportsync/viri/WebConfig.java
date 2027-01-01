@@ -13,13 +13,30 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Naloga 6: razporejanje (osvezevanje virov), asinhroni poslusalci event busa in enotna oblika napak. */
+import si.um.feri.sportsync.uporabnik.Seja;
+
+/** Naloga 6: razporejanje (osvezevanje virov), asinhroni poslusalci event busa, obvezna prijava in enotna oblika napak. */
 @Configuration
 @Profile("web")
 @EnableScheduling
 @EnableAsync
-public class WebConfig {
+public class WebConfig implements WebMvcConfigurer {
+
+	private final Seja seja;
+
+	public WebConfig(Seja seja) {
+		this.seja = seja;
+	}
+
+	/** Brez prijave so dostopni samo registracija, prijava, odjava in stanje prijave. */
+	@Override
+	public void addInterceptors(InterceptorRegistry registri) {
+		registri.addInterceptor(seja).addPathPatterns("/api/**")
+				.excludePathPatterns("/api/racun", "/api/racun/prijava", "/api/racun/odjava");
+	}
 
 	@RestControllerAdvice
 	@Profile("web")
@@ -28,6 +45,12 @@ public class WebConfig {
 		@ExceptionHandler(NoSuchElementException.class)
 		@ResponseStatus(HttpStatus.NOT_FOUND)
 		Map<String, String> niNajdeno(NoSuchElementException e) {
+			return Map.of("napaka", e.getMessage());
+		}
+
+		@ExceptionHandler(Seja.NiPrijave.class)
+		@ResponseStatus(HttpStatus.UNAUTHORIZED)
+		Map<String, String> niPrijave(Seja.NiPrijave e) {
 			return Map.of("napaka", e.getMessage());
 		}
 

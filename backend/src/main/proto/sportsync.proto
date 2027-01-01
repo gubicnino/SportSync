@@ -44,10 +44,12 @@ message Dogodek {
 
 // --- zahtevki ---
 
-// kar spremlja uporabnik: dogodek ustreza, ce je iz celega sporta ali v njem nastopa ena od ekip
+// kar spremlja uporabnik: dogodek ustreza, ce je iz celega sporta, v njem nastopa
+// ena od ekip ali ga je uporabnik dodal sam
 message Spremljano {
   repeated Sport celi_sporti = 1;
   repeated string ekipe = 2;
+  int64 uporabnik_id = 3;
 }
 
 message EkipeZahtevek {

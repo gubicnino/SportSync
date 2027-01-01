@@ -6,5 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UporabnikRepozitorij extends JpaRepository<UporabnikEntiteta, Long> {
 
+	Optional<UporabnikEntiteta> findFirstByImeIgnoreCase(String ime);
+
 	Optional<UporabnikEntiteta> findByZeton(String zeton);
 }

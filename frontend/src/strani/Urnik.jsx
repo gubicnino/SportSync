@@ -31,12 +31,12 @@ export default function Urnik() {
   const poTednih = obseg === 'teden'
   // zaledje filtrira po datumu UTC, zato vzamemo dan vec na vsaki strani in obrezemo po lokalnem casu
   const filter = parametri({
-    celiSporti: uporabnik.celiSporti.join(), ekipe: uporabnik.ekipe.join(), sport, ekipa, status, iskanje: iskano,
+    sport, ekipa, status, iskanje: iskano,
     od: poTednih ? isoDan(plusDni(teden, -1)) : '', do: poTednih ? isoDan(plusDni(teden, 7)) : '',
   })
   const { podatki, napaka, nalaga } = useApi('/api/grpc/dogodki?' + filter, razlicica.dogodki)
 
-  const prihajajoci = useApi(`/api/uporabniki/${uporabnik.id}/dogodki`, razlicica.dogodki)
+  const prihajajoci = useApi('/api/racun/dogodki', razlicica.dogodki)
   const naslednji = prihajajoci.podatki?.find(d => zacetek(d) > plusDni(teden, 7))
 
   function ustaviTok() {
@@ -110,7 +110,7 @@ export default function Urnik() {
   }
   const premakni = n => { setTeden(t => plusDni(t, n * 7)); setDan(null) }
   const izvoz = oblika => '/api/dogodki/izvoz?' + parametri({
-    oblika, uporabnik: uporabnik.id, sport, ekipa, status, iskanje,
+    oblika, sport, ekipa, status, iskanje,
     od: poTednih ? dan ?? isoDan(teden) : '', do: poTednih ? dan ?? isoDan(dnevi[6]) : '',
   })
 
@@ -218,7 +218,7 @@ export default function Urnik() {
 /** Obvestila, narocnina na koledar ter uvoz in izvoz. */
 function StranskiStolpec({ izvoz, uvozi }) {
   const { uporabnik, razlicica, sporoci } = useAplikacija()
-  const obvestila = useApi(`/api/obvestila?uporabnik=${uporabnik.id}`, razlicica.obvestila)
+  const obvestila = useApi('/api/obvestila', razlicica.obvestila)
   const ics = `/calendar/${uporabnik.zeton}.ics`
 
   async function kopiraj() {
@@ -231,7 +231,7 @@ function StranskiStolpec({ izvoz, uvozi }) {
   }
   async function pocisti() {
     try {
-      await klic('/api/obvestila?uporabnik=' + uporabnik.id, { metoda: 'DELETE' })
+      await klic('/api/obvestila', { metoda: 'DELETE' })
       obvestila.osvezi()
     } catch (e) {
       sporoci(e.message, 'slabo')

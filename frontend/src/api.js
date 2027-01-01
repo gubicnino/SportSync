@@ -21,6 +21,8 @@ export async function klic(pot, { metoda = 'GET', telo } = {}) {
     // odgovor ni JSON (npr. proxy, ko zaledje ne tece)
   }
   if (!odgovor.ok) {
+    // seja je potekla: Aplikacija preveri prijavo in pokaze prijavno stran
+    if (odgovor.status === 401 && !pot.startsWith('/api/racun/prijava')) dispatchEvent(new Event('niprijave'))
     throw new Error(vsebina?.napaka ?? (odgovor.status >= 500
       ? 'Zaledje ni dosegljivo ali je prišlo do napake (HTTP ' + odgovor.status + ').'
       : 'Zahtevek ni uspel (HTTP ' + odgovor.status + ').'))

@@ -40,7 +40,7 @@ import si.um.feri.sportsync.xmljson.povezava.PovezanDogodek;
 @Profile("web")
 public class DogodkiService {
 
-	/** Dogodki s to predpono so uporabnikovi; ostale vzdrzujejo zunanji viri in se jih ne da urejati. */
+	/** Dogodki s to predpono so uporabnikovi ({@code rocno:<id uporabnika>:...}); ostale vzdrzujejo zunanji viri in se jih ne da urejati. */
 	public static final String ROCNI = "rocno:";
 	/** Starejsi dogodki ob zamujenem osvezevanju ne sprozijo vec obvestil. */
 	private static final int NAJVEC_DNI_ZA_OBVESTILO = 2;
@@ -61,6 +61,11 @@ public class DogodkiService {
 
 	public static boolean jeRocni(String id) {
 		return id.startsWith(ROCNI);
+	}
+
+	/** Predpona ID-jev dogodkov, ki jih je dodal ta uporabnik. */
+	public static String predpona(long uporabnik) {
+		return ROCNI + uporabnik + ":";
 	}
 
 	// ---------------------------------------------------------------- podatki iz zunanjih virov
@@ -92,23 +97,26 @@ public class DogodkiService {
 
 	// ---------------------------------------------------------------- rocni dogodki
 
-	public PovezanDogodek dodaj(Dogodek vnos) {
-		return shrani(ROCNI + UUID.randomUUID().toString().substring(0, 8), vnos, Vrsta.DODAN);
+	public PovezanDogodek dodaj(long uporabnik, Dogodek vnos) {
+		return shrani(predpona(uporabnik) + UUID.randomUUID().toString().substring(0, 8), vnos, Vrsta.DODAN);
 	}
 
-	public PovezanDogodek uredi(String id, Dogodek vnos) {
-		Dogodek star = rocni(id);
+	public PovezanDogodek uredi(long uporabnik, String id, Dogodek vnos) {
+		Dogodek star = rocni(uporabnik, id);
 		boolean pravkarKoncan = vnos.status() == EventStatus.FINISHED && star.status() != EventStatus.FINISHED;
 		return shrani(id, vnos, pravkarKoncan ? Vrsta.KONCAN : Vrsta.UREJEN);
 	}
 
-	public void izbrisi(String id) {
-		Dogodek d = rocni(id);
+	public void izbrisi(long uporabnik, String id) {
+		Dogodek d = rocni(uporabnik, id);
 		dogodki.deleteById(id);
 		objavi(Vrsta.IZBRISAN, d);
 	}
 
-	private Dogodek rocni(String id) {
+	private Dogodek rocni(long uporabnik, String id) {
+		if (jeRocni(id) && !id.startsWith(predpona(uporabnik))) {
+			throw new NoSuchElementException("Dogodek '" + id + "' ne obstaja."); // tudi ce je od drugega uporabnika
+		}
 		Dogodek d = dogodki.findById(id).map(DogodekEntiteta::zapis)
 				.orElseThrow(() -> new NoSuchElementException("Dogodek '" + id + "' ne obstaja."));
 		if (!jeRocni(id)) {
@@ -149,7 +157,7 @@ public class DogodkiService {
 	// ---------------------------------------------------------------- uvoz XML (oblika iz naloge 1)
 
 	/** Prebere datoteko v obliki {@code dogodki.xml}; ponovni uvoz iste datoteke dogodke posodobi. */
-	public int uvozi(byte[] xml) {
+	public int uvozi(long uporabnik, byte[] xml) {
 		Path zacasna = null;
 		try {
 			zacasna = Files.createTempFile("sportsync-uvoz", ".xml");
@@ -165,7 +173,9 @@ public class DogodkiService {
 			}
 			List<DogodekEntiteta> uvozeni = new ArrayList<>();
 			for (Dogodek d : prebrani) {
-				uvozeni.add(new DogodekEntiteta(new Dogodek(jeRocni(d.id()) ? d.id() : ROCNI + d.id(), d.sport(), d.tip(),
+				uvozeni.add(new DogodekEntiteta(new Dogodek(
+						// izvozeni dogodki ze imajo predpono, morda od drugega uporabnika
+						predpona(uporabnik) + d.id().replaceFirst("^" + ROCNI + "(\\d+:)?", ""), d.sport(), d.tip(),
 						d.tekmovanje(), d.naslov(), d.datum(), d.ura(), d.prizorisce(), d.status(),
 						najdiEkipo(d.domaciId()), najdiEkipo(d.gostjeId()),
 						d.rezultatDomaci(), d.rezultatGostje(), d.zmagovalec())));
