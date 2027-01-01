@@ -1,130 +1,100 @@
 # SportSync – pametni sistem za spremljanje več športov na enem mestu
 
-> **Zagon:** `.\zazeni.ps1`, nato http://localhost:5173. Kaj je izdelano in katere tehnologije so uporabljene, opisuje [Naloga 6: spletna aplikacija](README-naloga6.md). Spodaj je prvotni načrt projekta.
-
 ## 1. Opis projekta
 
-SportSync je spletna aplikacija, v kateri uporabnik izbere športe in ekipe, ki jih spremlja. Sistem iz več zunanjih športnih API-jev samodejno pridobiva njihove dogodke (tekme, dirke), jih vpisuje v uporabnikov koledar (Google Calendar ali Apple Calendar) in po koncu vsakega dogodka pošlje kratek povzetek v Telegram.
+SportSync je spletna aplikacija, v kateri uporabnik izbere športe in ekipe, ki jih spremlja. Sistem iz več zunanjih športnih API-jev samodejno pridobiva njihove dogodke (tekme, dirke), jih vpisuje v uporabnikov koledar (Google Calendar ali Apple Calendar) in po koncu vsakega dogodka prikaže obvestilo z rezultatom.
 
 **Problem:** športni navdušenec, ki spremlja npr. nogometni klub, Formulo 1 in NBA ekipo, mora razpored preverjati v več različnih aplikacijah. SportSync zbere vse dogodke na enem mestu, v koledarju, ki ga uporabnik že uporablja.
 
 ### Glavne funkcionalnosti
 
-| # | Funkcionalnost | Opis |
-|---|----------------|------|
-| F1 | Registracija in prijava | uporabnik ustvari račun v spletni aplikaciji |
-| F2 | Izbira športov in ekip | nogomet (ekipe iz glavnih lig), Formula 1 (izbira sej), NBA (ekipe) |
-| F3 | Izbira F1 sej | uporabnik izbere, katere seje želi: treningi, kvalifikacije, sprint, dirka |
-| F4 | Koledar – ICS naročnina | osebni URL, na katerega se uporabnik naroči v Apple/Google/Outlook koledarju |
-| F5 | Koledar – Google Calendar | neposreden vpis dogodkov v uporabnikov Google koledar (OAuth 2.0) |
-| F6 | Povezava s Telegramom | uporabnik poveže svoj Telegram račun z botom |
-| F7 | Povzetek po dogodku | po koncu tekme/dirke bot pošlje rezultat in ključne podatke |
-| F8 | Tedenski pregled | vsako nedeljo bot pošlje seznam dogodkov za naslednji teden |
-| F9 | Ogled dogodkov iz baze | uporabnik vidi razpored in rezultate, ki jih je sport modul že pridobil in shranil; podatkov se ne pridobiva sproti ob vsakem ogledu |
+| Funkcionalnost | Opis |
+|----------------|------|
+| Račun in prijava | uporabniško ime in geslo; vsak vidi samo svoj urnik, obvestila in dogodke |
+| Izbira športov in ekip | ob prvi prijavi uporabnik izbere nogomet, Formulo 1 ali košarko, pri nogometu in košarki tudi ekipe; izbiro lahko kadarkoli spremeni |
+| Moj urnik | domača stran s tedenskim pregledom, iskanjem in filtri; prikaže samo dogodke, ki jih uporabnik spremlja |
+| Lastni dogodki | dodajanje, urejanje in brisanje, uvoz iz XML ter izvoz urnika v XML ali JSON |
+| Obvestila | ko se spremljana tekma ali dirka konča ali prestavi, se obvestilo takoj pojavi v aplikaciji |
+| Koledar ICS | osebni naslov za naročnino v koledarski aplikaciji ali prenos datoteke |
+| Lestvice | lige izbranih športov s statistiko ekip; F1, F2 in F3 z vozniki in konstruktorji |
+| Formula 1 | proge, moštva in AI vodič, ki oceni, katere seje so vredne ogleda |
+| Novice | športne novice, omejene na izbrane športe |
+| Slovenija | odprti podatki o športni aktivnosti prebivalcev |
 
-### Obseg prve različice (MVP)
+### Pokritost
 
-- **Nogomet:** 12 tekmovanj iz brezplačnega paketa football-data.org (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga prvakov …)
-- **Formula 1:** vse seje sezone
+- **Nogomet:** Premier League, La Liga, Bundesliga, Serie A
+- **Formula 1:** vse seje sezone; za Formulo 2 in 3 lestvice
 - **Košarka:** NBA
-- Vmesnik aplikacije in obvestila so v slovenščini.
-- API ključe za football-data.org in balldontlie ima aplikacija (shranjeni kot okoljske spremenljivke na strežniku); uporabniki jih ne vnašajo.
 
 ---
 
 ## 2. Arhitektura
 
-Sistem je **ena Spring Boot aplikacija**, razdeljena na module (`user`, `sport`, `calendar`, `notification`), plus **spletni vmesnik** (React) in **pet zunanjih storitev**. Moduli znotraj aplikacije komunicirajo z direktnimi Java klici (ni REST-a med njimi), z zunanjim svetom pa aplikacija govori prek REST API-ja (JSON).
+Sistem sestavljajo **zaledje** (ena Spring Boot aplikacija), **spletni vmesnik** (React) in **strežnik za statistiko** (C#). Zaledje v ozadju prenaša podatke iz zunanjih virov in jih shrani v bazo, zato vmesnik ob ogledu ne čaka nanje.
 
 ```mermaid
 flowchart LR
-    U([Uporabnik]) --> FE[Spletni vmesnik<br/>React]
-    FE --> US
+    U([Uporabnik]) --> FE[Spletni vmesnik<br/>React + Vite]
+    FE -->|REST / JSON| API
+    API -->|SSE| FE
 
-    subgraph SportSync [SportSync - ena Spring Boot aplikacija]
-        US[User modul<br/>uporabniki, naročnine]
-        SS[Sport modul<br/>zbiranje dogodkov]
-        CS[Calendar modul<br/>ICS + Google]
-        NS[Notification modul<br/>Telegram]
+    subgraph Zaledje [Zaledje - Spring Boot]
+        API[REST API<br/>in prijava]
+        API <-->|gRPC| G[gRPC strežnik<br/>iskanje dogodkov]
+        OS[Osveževanje virov]
+        BUS((event bus))
+        DB[(H2)]
+        G --> DB
+        API --> DB
+        OS --> DB
+        OS --> BUS
+        BUS -->|obvestila| API
     end
 
-    SS -->|REST| FD[(football-data.org)]
-    SS -->|REST| JF[(Jolpica-F1)]
-    SS -->|REST| BDL[(balldontlie NBA)]
-
-    CS -->|naročnine| US
-    CS -->|dogodki| SS
-    CS -->|REST + OAuth| GC[(Google Calendar API)]
-    CS -->|ICS feed| AC([Apple / Google /<br/>Outlook koledar])
-
-    SS -->|dogodek končan| NS
-    NS -->|naročniki dogodka| US
-    NS -->|REST| TG[(Telegram Bot API)]
-    TG --> U
+    API <-->|poimenovana cev| PS[pipe-server<br/>C# / .NET]
+    OS --> V[(Zunanji viri)]
+    API -->|AI vodič| LLM[(OpenRouter)]
+    API -->|ICS| K([Koledarska<br/>aplikacija])
 ```
 
-### Moduli aplikacije
+### Zunanji viri
 
-Vsak modul je ločen Java paket (controller, service, repository) znotraj iste Spring Boot aplikacije; med seboj kličejo drug drugega neposredno (Spring bean injection), ne prek REST-a. Navzven aplikacija izpostavlja en skupen REST API (en port).
+| Vir | Podatki | Tehnologija | Osveževanje |
+|-----|---------|-------------|-------------|
+| ESPN | tekme in rezultati nogometa in NBA | REST / JSON | 10 min |
+| Jolpica-F1 | koledar sej in zmagovalci dirk | REST / JSON | 6 h |
+| formula1.com | vozniki, moštva, proge | razčlenjevanje HTML | 24 h |
+| fiaformula2.com, fiaformula3.com | lestvice F2 in F3 | razčlenjevanje HTML | 12 h |
+| SURS (SiStat) | športna aktivnost v Sloveniji | PC-Axis | 24 h |
+| BBC Sport | novice | RSS / XML | 15 min |
+| OpenRouter | AI vodič, samo brezplačni modeli | LLM | ob vprašanju |
 
-| Modul | Odgovornost | Glavne končne točke (osnutek) |
-|-------|-------------|-------------------------------|
-| **user** | uporabniki, prijava (JWT), naročnine na ekipe in F1 seje, povezava s Telegramom in Google računom | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/users/me/subscriptions`, `GET /api/subscriptions?teamId=…` |
-| **sport** | adapterji za zunanje športne API-je, pretvorba v **skupen format dogodka**, periodično osveževanje razporeda, preverjanje rezultata po končanem dogodku | `GET /api/teams?sport=…`, `GET /api/events?teamIds=…&from=…&to=…`, `GET /api/events/{id}` |
-| **calendar** | generiranje ICS koledarja za uporabnika, sinhronizacija dogodkov v Google Calendar | `GET /calendar/{token}.ics`, `POST /api/calendar/google/sync` |
-| **notification** | sestavljanje in pošiljanje Telegram sporočil (povzetek, tedenski pregled), sprejem ukazov bota | `POST /api/notifications/event-finished`, `POST /telegram/webhook` |
+Če prenos ne uspe, ostanejo zadnji shranjeni podatki, zaledje pa poskusi znova čez 5 minut.
 
-**Baza:** ena skupna PostgreSQL baza (ločen strežniški proces, npr. v Docker containerju); vsak modul uporablja svoje tabele v isti bazi.
+### Paketi zaledja
 
-### Adapterji v sport modulu
+Paketi so v `backend/src/main/java/si/um/feri/sportsync`.
 
-Vsak zunanji vir ima svoj adapter, ki odgovor API-ja pretvori v skupen objekt `SportEvent`. Ostali moduli vedo samo za ta skupen format, ne za posamezne API-je. Nov šport (npr. Evroliga) se doda z novim adapterjem brez sprememb v drugih modulih.
-
-```
-SportAdapter (vmesnik)
-├── FootballDataAdapter   → football-data.org
-├── JolpicaF1Adapter      → Jolpica-F1
-└── BallDontLieAdapter    → balldontlie (NBA)
-```
+| Paket | Odgovornost |
+|-------|-------------|
+| `uporabnik` | registracija, prijava, seja, izbrani športi in ekipe |
+| `sport` | ekipe in dogodki v bazi, prenos iz ESPN, lastni dogodki, uvoz in izvoz |
+| `viri` | samodejno osveževanje zunanjih virov, novice |
+| `obvestila` | obvestila ob koncu ali prestavitvi dogodka, sprotni tok v brskalnik |
+| `koledar` | koledar ICS |
+| `grpc`, `pipe` | gRPC strežnik in most zanj, odjemalec za strežnik C# |
+| `scraper`, `opendata`, `llm`, `xmljson` | razčlenjevanje HTML, PC-Axis, jezikovni model, XML in JSON |
 
 ---
 
-## 3. Tokovi podatkov
+## 3. Kako deluje
 
-### 3.1 Uporabnik izbere ekipe
+**Uporabnik izbere, kaj spremlja.** Po registraciji izbere športe in ekipe. Šport brez izbrane ekipe spremlja v celoti, prav tako vedno Formulo 1. Urnik, lestvice in novice se prilagodijo izbiri.
 
-1. Uporabnik se prijavi v spletni vmesnik.
-2. Vmesnik pri **sport modulu** pridobi seznam ekip (`GET /api/teams?sport=FOOTBALL`).
-3. Uporabnik izbere ekipe in F1 seje; vmesnik izbiro shrani v **user modulu**.
-4. User modul vrne osebni URL koledarja (`/calendar/{token}.ics`).
+**Podatki se osvežujejo sami.** Zaledje vsako minuto preveri, kateri vir je zastarel, in prenese nove podatke. Odprte strani se nato osvežijo brez ponovnega nalaganja.
 
-### 3.2 Osveževanje razporeda (periodično, npr. vsakih 6 ur)
-
-1. **Sport modul** za vsak šport pokliče zunanji API (razpored tekem/dirk) s ključem aplikacije (iz env), v enem klicu za celotno datumsko obdobje (ne po ekipah ali uporabnikih), glej [zunanje-storitve.md](zunanje-storitve.md#pridobivanje-rezultata-po-dogodku).
-2. Adapter odgovor pretvori v `SportEvent` in ga shrani (nov ali posodobljen termin).
-3. **Calendar modul** pri Google uporabnikih vpiše nove dogodke oziroma posodobi spremenjene.
-4. ICS feed se generira ob vsakem zahtevku koledarske aplikacije, zato je vedno aktualen.
-
-### 3.3 Povzetek po dogodku
-
-Aplikacija ne spremlja dogodkov v živo — namen je povedati, kdaj je dogodek (vnos v koledar), in na koncu poslati povzetek, zato se med samim potekom dogodka ne preverja nič posebnega:
-
-1. **Sport modul** za dogodke, ki jim je minil ocenjeni `endTime` in še nimajo statusa `FINISHED`, občasno (npr. vsakih 10–15 minut) preveri status pri zunanjem API-ju (en klic za vse take dogodke skupaj, ne posebej za vsakega uporabnika).
-2. Ko je status `FINISHED`, sport modul pridobi končni rezultat in pokliče **notification modul** (interni klic, ustreza nekdanji `POST /api/notifications/event-finished`).
-3. Notification modul pri **user modulu** pridobi uporabnike, ki spremljajo ta dogodek.
-4. Za vsakega sestavi sporočilo po predlogi in ga pošlje prek **Telegram Bot API**.
-
-### 3.4 Tedenski pregled (vsako nedeljo ob 20:00)
-
-1. Notification modul za vsakega uporabnika pridobi njegove naročnine (user modul).
-2. Pri sport modulu pridobi dogodke za naslednjih 7 dni.
-3. Pošlje seznam v Telegram.
-
-### 3.5 Povezava Telegrama
-
-1. Uporabnik v vmesniku klikne »Connect Telegram«; dobi povezavo `https://t.me/<bot>?start=<enkratna_koda>`.
-2. Telegram botu pošlje `/start <enkratna_koda>`, Telegram to posreduje na naš webhook.
-3. Notification modul kodo preveri pri user modulu in shrani `chat_id` uporabnika.
+**Obvestilo pride takoj.** Ko prenos zazna končano ali prestavljeno tekmo, se sprememba objavi na event bus. Poslušalec shrani obvestilo vsem, ki dogodek spremljajo, in ga pošlje v njihov brskalnik.
 
 ---
 
@@ -132,38 +102,53 @@ Aplikacija ne spremlja dogodkov v živo — namen je povedati, kdaj je dogodek (
 
 | Del | Tehnologija |
 |-----|-------------|
-| Zaledje | Java 21, Spring Boot 3 (Web, Data JPA, Security, Scheduling) |
-| HTTP klient | Spring `RestClient` |
-| Baza | PostgreSQL |
-| ICS | knjižnica ical4j |
-| Spletni vmesnik | React (Vite) |
-| Zagon | Docker Compose (Spring Boot aplikacija + PostgreSQL container) |
-| Secreti (JWT ključ, Google OAuth, Telegram bot token, API ključi football-data.org/balldontlie) | okoljske spremenljivke (`.env` / `application.yml` placeholderji), ne v izvorni kodi |
+| Zaledje | Java 17+, Spring Boot 4 (Web MVC, Data JPA) |
+| Baza | H2 v datoteki `backend/baza/` |
+| Prijava | gesla BCrypt, seja v piškotku `HttpOnly` |
+| Spletni vmesnik | React 19, Vite 8 |
+| Statistika | C# / .NET 10, poimenovane cevi |
+| Komunikacija | REST, Server-Sent Events, gRPC (protobuf) |
+| Event bus | Spring `ApplicationEventPublisher` |
+| Razčlenjevanje HTML | jsoup |
 
 ---
 
-## 5. Dokumentacija
+## 5. Zagon
 
-- [Opis podatkov](docs/podatki.md) – entitete, formati, tipi, primeri dokumentov
-- [Zunanje storitve](docs/zunanje-storitve.md) – uporabljeni API-ji, avtentikacija, omejitve, končne točke
+Potrebujete JDK 17 ali novejši, Node.js 20.19 ali novejši in .NET SDK 10.
+
+```powershell
+.\zazeni.ps1
+```
+
+Skripta v ločenih oknih zažene strežnik C#, zaledje in vmesnik ter odpre http://localhost:5173. Ob prvem zagonu se podatki prenašajo približno minuto.
+
+Za AI vodič v `backend/.env` vpišite `OPENROUTER_API_KEY` (glej [primer](backend/.env.example)). Brez njega deluje vse ostalo.
+
+Testi zaledja:
+
+```powershell
+cd backend; .\mvnw.cmd test
+```
+
+---
+
+## 6. Dokumentacija
+
+- [Naloga 6: Spletna aplikacija](README-naloga6.md) – podroben opis celotne aplikacije in omejitve
 - [Naloga 1: XML in JSON](backend/README-naloga1.md)
 - [Naloga 2: Parser](backend/README-naloga2.md)
 - [Naloga 3: Odprti podatki (PC-Axis) in vizualizacija](backend/README-naloga3.md)
 - [Naloga 4: Podatki iz LLM (F1 spored + OpenRouter)](backend/README-naloga4.md)
 - [Naloga 5: gRPC (dogodki prek protobuf + server-side streaming)](backend/README-naloga5.md)
-- [Naloga 6: Spletna aplikacija (React + Spring Boot + H2)](README-naloga6.md)
 - [Naloga 7: Poimenovane cevi (C# strežnik za lestvice in statistiko)](backend/README-naloga7.md)
+
+Iz začetnega načrta, ki se od izdelane aplikacije deloma razlikuje: [opis podatkov](podatki.md) in [zunanje storitve](zunanje-storitve.md).
 
 ---
 
-## 6. Okvirni načrt dela
+## 7. Omejitve in možne nadgradnje
 
-| Faza | Vsebina |
-|------|---------|
-| 1 | Izbira projekta, načrt, dokumentacija (ta naloga) |
-| 2 | sport modul: adapterji za football-data.org, Jolpica-F1, balldontlie; skupen format dogodka |
-| 3 | user modul: registracija, prijava, naročnine |
-| 4 | calendar modul: ICS feed, nato Google Calendar |
-| 5 | notification modul: Telegram bot, povzetki, tedenski pregled |
-| 6 | Spletni vmesnik (React) |
-| 7 | Povezava vseh modulov, testiranje, zagon prek Docker Compose (aplikacija + PostgreSQL) |
+- Aplikacija je brez HTTPS in zato dostopna samo z istega računalnika. Google Koledar naslova ICS zato ne doseže, uporabite prenos datoteke.
+- Pozabljenega gesla ni mogoče ponastaviti.
+- Še ni izdelano: neposreden vpis v Google Calendar (OAuth), tedenski pregled, nogometne lige zunaj navedenih štirih.
