@@ -2,6 +2,8 @@ package si.um.feri.sportsync.grpc;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
@@ -16,6 +18,7 @@ import io.grpc.InsecureChannelCredentials;
 import io.grpc.InsecureServerCredentials;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
+import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
 import si.um.feri.sportsync.sport.SkupniPodatki;
 import si.um.feri.sportsync.xmljson.DataLinker;
@@ -44,7 +47,10 @@ public class GrpcConfig {
 			storitev = new SportSyncGrpcService(new DataLinker().povezi(new XmlLoader().nalozi(Path.of(mapaPodatkov))));
 		}
 		try {
-			return Grpc.newServerBuilderForPort(port, InsecureServerCredentials.create())
+			return NettyServerBuilder
+					// edini odjemalec je REST most v isti aplikaciji, zato port ni odprt v omrezje
+					.forAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+							InsecureServerCredentials.create())
 					.addService(storitev)
 					.build()
 					.start();

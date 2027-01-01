@@ -154,7 +154,7 @@ public class DogodkiService {
 		try {
 			zacasna = Files.createTempFile("sportsync-uvoz", ".xml");
 			Files.write(zacasna, xml);
-			List<Dogodek> prebrani = new XmlLoader().naloziDogodke(zacasna);
+			List<Dogodek> prebrani = preberiXml(zacasna);
 			if (prebrani.isEmpty()) {
 				throw new IllegalArgumentException("Datoteka ne vsebuje dogodkov.");
 			}
@@ -216,6 +216,14 @@ public class DogodkiService {
 				.povezi(new XmlPodatki(List.copyOf(nastopajoci.values()), List.of(d), List.of())).dogodki().get(0);
 		vodilo.publishEvent(new DogodekSprememba(vrsta, povezan));
 		return povezan;
+	}
+
+	private static List<Dogodek> preberiXml(Path datoteka) {
+		try {
+			return new XmlLoader().naloziDogodke(datoteka);
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("Datoteka ni v obliki dogodki.xml (neveljaven XML ali neznana polja).", e);
+		}
 	}
 
 	private static String prvaBeseda(String ime) {
