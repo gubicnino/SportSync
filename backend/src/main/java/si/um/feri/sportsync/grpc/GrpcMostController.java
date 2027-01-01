@@ -62,9 +62,14 @@ public class GrpcMostController {
 	@GetMapping("/dogodki")
 	public Map<String, Object> dogodki(
 			@RequestParam(required = false) String sport,
-			@RequestParam(required = false, defaultValue = "") String ekipa) {
+			@RequestParam(required = false, defaultValue = "") String ekipa,
+			@RequestParam(required = false, defaultValue = "") String od,
+			@RequestParam(name = "do", required = false, defaultValue = "") String doDatuma,
+			@RequestParam(required = false, defaultValue = "") String status,
+			@RequestParam(required = false, defaultValue = "") String iskanje) {
 		long zacetek = System.nanoTime();
-		var odgovor = stub().isciDogodke(DogodkiZahtevek.newBuilder().setSport(sport(sport)).setEkipaId(ekipa).build());
+		var odgovor = stub().isciDogodke(DogodkiZahtevek.newBuilder().setSport(sport(sport)).setEkipaId(ekipa)
+				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje).build());
 		long trajanjeUs = (System.nanoTime() - zacetek) / 1000;
 		return Map.of(
 				"skupaj", odgovor.getSkupaj(),
@@ -83,9 +88,14 @@ public class GrpcMostController {
 	public SseEmitter pretok(
 			@RequestParam(required = false) String sport,
 			@RequestParam(required = false, defaultValue = "") String ekipa,
-			@RequestParam(required = false, defaultValue = "0") int zamikMs) {
+			@RequestParam(required = false, defaultValue = "0") int zamikMs,
+			@RequestParam(required = false, defaultValue = "") String od,
+			@RequestParam(name = "do", required = false, defaultValue = "") String doDatuma,
+			@RequestParam(required = false, defaultValue = "") String status,
+			@RequestParam(required = false, defaultValue = "") String iskanje) {
 		PretokZahtevek zahtevek = PretokZahtevek.newBuilder()
-				.setSport(sport(sport)).setEkipaId(ekipa).setZamikMs(zamikMs).build();
+				.setSport(sport(sport)).setEkipaId(ekipa).setZamikMs(zamikMs)
+				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje).build();
 		SseEmitter emitter = new SseEmitter(0L);
 		AtomicReference<ClientCallStreamObserver<PretokZahtevek>> klic = new AtomicReference<>();
 		Runnable prekini = () -> {
@@ -184,7 +194,7 @@ public class GrpcMostController {
 
 	private static Map<String, Object> json(Ekipa e) {
 		return Map.of("id", e.getId(), "sport", e.getSport().name(), "ime", e.getIme(),
-				"kratkoIme", e.getKratkoIme(), "tekmovanje", e.getTekmovanje(), "mesto", e.getMesto());
+				"kratkoIme", e.getKratkoIme(), "tekmovanje", e.getTekmovanje(), "mesto", e.getMesto(), "grbUrl", e.getGrbUrl());
 	}
 
 	private static Map<String, Object> json(Dogodek d) {

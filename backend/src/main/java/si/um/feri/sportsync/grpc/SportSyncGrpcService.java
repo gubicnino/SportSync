@@ -2,8 +2,10 @@ package si.um.feri.sportsync.grpc;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import io.grpc.Status;
 import io.grpc.stub.ServerCallStreamObserver;
@@ -23,22 +25,29 @@ import si.um.feri.sportsync.xmljson.povezava.PovezaniPodatki;
 
 /**
  * Streznisi del storitve {@code SportSyncStoritev} iz {@code sportsync.proto}. Podatki so dogodki
- * in ekipe iz nalog 1–2 ({@code data/*.xml}), nalozeni enkrat ob zagonu.
+ * in ekipe iz nalog 1–2 ({@code data/*.xml}) ali, v profilu {@code web}, iz baze. Vir se vprasa ob
+ * vsakem klicu, zato odjemalec vedno dobi trenutno stanje.
  */
 public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStoritevImplBase {
 
 	static final int PRIVZETI_ZAMIK_MS = 600;
 	private static final int NAJVECJI_ZAMIK_MS = 5000;
 
-	private final List<PovezanDogodek> dogodki;
-	private final List<si.um.feri.sportsync.xmljson.model.Ekipa> ekipe;
+	private final Supplier<PovezaniPodatki> vir;
 
 	public SportSyncGrpcService(PovezaniPodatki podatki) {
-		this.dogodki = podatki.dogodki().stream()
+		this(() -> podatki);
+	}
+
+	public SportSyncGrpcService(Supplier<PovezaniPodatki> vir) {
+		this.vir = vir;
+	}
+
+	private List<PovezanDogodek> dogodki() {
+		return vir.get().dogodki().stream()
 				.sorted(Comparator.comparing(PovezanDogodek::datum, Comparator.nullsLast(Comparator.naturalOrder()))
 						.thenComparing(PovezanDogodek::ura, Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
-		this.ekipe = List.copyOf(podatki.ekipe().values());
 	}
 
 	@Override
@@ -47,7 +56,7 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 			return;
 		}
 		EkipeOdgovor.Builder rezultat = EkipeOdgovor.newBuilder();
-		ekipe.stream()
+		vir.get().ekipe().values().stream()
 				.filter(e -> ustrezaSportu(zahtevek.getSport(), e.sport()))
 				.map(ProtoMapper::ekipa)
 				.forEach(rezultat::addEkipe);
@@ -60,14 +69,14 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 		if (!veljavenSport(zahtevek.getSport(), odgovor)) {
 			return;
 		}
-		List<Dogodek> najdeni = filtriraj(zahtevek.getSport(), zahtevek.getEkipaId());
+		List<Dogodek> najdeni = filtriraj(zahtevek);
 		odgovor.onNext(DogodkiOdgovor.newBuilder().addAllDogodki(najdeni).setSkupaj(najdeni.size()).build());
 		odgovor.onCompleted();
 	}
 
 	@Override
 	public void podrobnostiDogodka(DogodekZahtevek zahtevek, StreamObserver<Dogodek> odgovor) {
-		dogodki.stream()
+		dogodki().stream()
 				.filter(d -> d.id().equals(zahtevek.getId()))
 				.findFirst()
 				.map(ProtoMapper::dogodek)
@@ -88,7 +97,10 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 		int zamik = zahtevek.getZamikMs() <= 0 ? PRIVZETI_ZAMIK_MS : Math.min(zahtevek.getZamikMs(), NAJVECJI_ZAMIK_MS);
 		ServerCallStreamObserver<Dogodek> tok = (ServerCallStreamObserver<Dogodek>) odgovor;
 		try {
-			for (Dogodek dogodek : filtriraj(zahtevek.getSport(), zahtevek.getEkipaId())) {
+			for (Dogodek dogodek : filtriraj(DogodkiZahtevek.newBuilder()
+					.setSport(zahtevek.getSport()).setEkipaId(zahtevek.getEkipaId())
+					.setOdDatuma(zahtevek.getOdDatuma()).setDoDatuma(zahtevek.getDoDatuma())
+					.setStatus(zahtevek.getStatus()).setIskanje(zahtevek.getIskanje()).build())) {
 				if (tok.isCancelled()) {
 					return; // odjemalec je prekinil
 				}
@@ -102,12 +114,27 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 		}
 	}
 
-	private List<Dogodek> filtriraj(Sport sport, String ekipaId) {
-		Predicate<PovezanDogodek> pogoj = d -> ustrezaSportu(sport, d.sport());
-		if (!ekipaId.isBlank()) {
-			pogoj = pogoj.and(d -> d.nastopaEkipa(ekipaId));
+	private List<Dogodek> filtriraj(DogodkiZahtevek z) {
+		Predicate<PovezanDogodek> pogoj = d -> ustrezaSportu(z.getSport(), d.sport());
+		if (!z.getEkipaId().isBlank()) {
+			pogoj = pogoj.and(d -> d.nastopaEkipa(z.getEkipaId()));
 		}
-		return dogodki.stream().filter(pogoj).map(ProtoMapper::dogodek).toList();
+		// datumi so v obliki YYYY-MM-DD, zato jih lahko primerjamo kot besedilo
+		if (!z.getOdDatuma().isBlank()) {
+			pogoj = pogoj.and(d -> d.datum() != null && d.datum().toString().compareTo(z.getOdDatuma()) >= 0);
+		}
+		if (!z.getDoDatuma().isBlank()) {
+			pogoj = pogoj.and(d -> d.datum() != null && d.datum().toString().compareTo(z.getDoDatuma()) <= 0);
+		}
+		if (!z.getStatus().isBlank()) {
+			pogoj = pogoj.and(d -> d.status() != null && d.status().name().equals(z.getStatus()));
+		}
+		if (!z.getIskanje().isBlank()) {
+			String iskano = z.getIskanje().strip().toLowerCase(Locale.ROOT);
+			pogoj = pogoj.and(d -> (d.naslov() + " " + d.tekmovanje() + " " + d.prizorisce())
+					.toLowerCase(Locale.ROOT).contains(iskano));
+		}
+		return dogodki().stream().filter(pogoj).map(ProtoMapper::dogodek).toList();
 	}
 
 	private static boolean ustrezaSportu(Sport zahtevan, si.um.feri.sportsync.xmljson.model.Sport dejanski) {

@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Odjemalec za Jolpica-F1 (naslednik Ergast API, brez kljuca, 4 zahtevki/s). {@code ekipaId} mora
@@ -47,6 +48,11 @@ public class JolpicaClient implements F1Podatki {
 	@Override
 	public List<String> dirkaci(int sezona, String ekipaId) {
 		return JolpicaParser.dirkaci(pridobi("/" + sezona + "/constructors/" + ekipaId + "/drivers/"));
+	}
+
+	@Override
+	public Map<Integer, String> zmagovalci(int sezona) {
+		return JolpicaParser.zmagovalci(pridobi("/" + sezona + "/results/1/"));
 	}
 
 	private String pridobi(String pot) {

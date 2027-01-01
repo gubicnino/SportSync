@@ -2,6 +2,7 @@ package si.um.feri.sportsync.llm;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /** Vir dejanskih podatkov F1 (koledar, ekipe, rezultati). Implementacija: {@link JolpicaClient}. */
 public interface F1Podatki {
@@ -15,6 +16,11 @@ public interface F1Podatki {
 
 	/** Dirkaci, ki so prijavljeni za ekipo (uporabi se, ce ekipa v sezoni se nima rezultatov). */
 	List<String> dirkaci(int sezona, String ekipaId);
+
+	/** Zmagovalci dirk sezone (krog → ime in priimek). */
+	default Map<Integer, String> zmagovalci(int sezona) {
+		return Map.of();
+	}
 
 	record Ekipa(String id, String ime) {
 	}

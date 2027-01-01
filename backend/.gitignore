@@ -34,3 +34,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### baza H2 (naloga 6) ###
+baza/

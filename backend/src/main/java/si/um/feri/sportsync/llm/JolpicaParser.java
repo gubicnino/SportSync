@@ -6,7 +6,9 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import si.um.feri.sportsync.llm.F1Podatki.Ekipa;
 import si.um.feri.sportsync.llm.F1Podatki.RezultatDirke;
@@ -70,6 +72,16 @@ final class JolpicaParser {
 			dirkaci.add(d.path("familyName").asString(""));
 		}
 		return List.copyOf(dirkaci);
+	}
+
+	static Map<Integer, String> zmagovalci(String telo) {
+		Map<Integer, String> zmagovalci = new HashMap<>();
+		for (JsonNode dirka : koren(telo).path("RaceTable").path("Races")) {
+			JsonNode d = dirka.path("Results").path(0).path("Driver");
+			zmagovalci.put(stevilo(dirka, "round"),
+					d.path("givenName").asString("") + " " + d.path("familyName").asString(""));
+		}
+		return zmagovalci;
 	}
 
 	private static Seja seja(JsonNode dirka, TipSeje tip, String datum, String cas) {

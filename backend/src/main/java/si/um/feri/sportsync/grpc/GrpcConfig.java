@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +17,7 @@ import io.grpc.InsecureServerCredentials;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
+import si.um.feri.sportsync.sport.SkupniPodatki;
 import si.um.feri.sportsync.xmljson.DataLinker;
 import si.um.feri.sportsync.xmljson.XmlLoader;
 
@@ -31,11 +33,19 @@ public class GrpcConfig {
 	@Bean(destroyMethod = "")
 	Server grpcServer(
 			@Value("${grpc.port:9090}") int port,
-			@Value("${xmljson.data-dir:data}") String mapaPodatkov) {
-		var podatki = new DataLinker().povezi(new XmlLoader().nalozi(Path.of(mapaPodatkov)));
+			@Value("${xmljson.data-dir:data}") String mapaPodatkov,
+			ObjectProvider<SkupniPodatki> baza) {
+		// profil "web": podatki iz baze; sicer (naloga 5) izmisljeni podatki iz XML
+		SkupniPodatki izBaze = baza.getIfAvailable();
+		SportSyncGrpcService storitev;
+		if (izBaze != null) {
+			storitev = new SportSyncGrpcService(izBaze::vsi);
+		} else {
+			storitev = new SportSyncGrpcService(new DataLinker().povezi(new XmlLoader().nalozi(Path.of(mapaPodatkov))));
+		}
 		try {
 			return Grpc.newServerBuilderForPort(port, InsecureServerCredentials.create())
-					.addService(new SportSyncGrpcService(podatki))
+					.addService(storitev)
 					.build()
 					.start();
 		} catch (IOException e) {

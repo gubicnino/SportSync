@@ -38,4 +38,12 @@ public class Exporter {
 		xmlMapper.writeValue(xml.toFile(), new FiltriraniDogodki(dogodki));
 		return List.of(json, xml);
 	}
+
+	public byte[] json(List<PovezanDogodek> dogodki) {
+		return jsonMapper.writeValueAsBytes(dogodki);
+	}
+
+	public byte[] xml(List<PovezanDogodek> dogodki) {
+		return xmlMapper.writeValueAsBytes(new FiltriraniDogodki(dogodki));
+	}
 }

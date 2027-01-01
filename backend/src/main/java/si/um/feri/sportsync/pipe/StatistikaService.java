@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import si.um.feri.sportsync.xmljson.DataLinker;
@@ -35,13 +36,22 @@ public class StatistikaService {
 
 	private final PipeOdjemalec odjemalec;
 	private final String opisCevi;
-	private final PovezaniPodatki podatki;
+	private final Supplier<PovezaniPodatki> vir;
 	private final Map<String, Rezultat> zadnji = new ConcurrentHashMap<>();
 
 	public StatistikaService(PipeOdjemalec odjemalec, String opisCevi, Path mapaPodatkov, String dodatneTekme) {
+		this(odjemalec, opisCevi, vednoIsti(nalozi(mapaPodatkov, dodatneTekme)));
+	}
+
+	/** @param vir od kod so tekme (v profilu {@code web} iz baze); vprasa se ob vsakem zahtevku */
+	public StatistikaService(PipeOdjemalec odjemalec, String opisCevi, Supplier<PovezaniPodatki> vir) {
 		this.odjemalec = odjemalec;
 		this.opisCevi = opisCevi;
-		this.podatki = nalozi(mapaPodatkov, dodatneTekme);
+		this.vir = vir;
+	}
+
+	private static Supplier<PovezaniPodatki> vednoIsti(PovezaniPodatki podatki) {
+		return () -> podatki;
 	}
 
 	static PovezaniPodatki nalozi(Path mapa, String dodatneTekme) {
@@ -89,7 +99,7 @@ public class StatistikaService {
 	}
 
 	public Rezultat statistikaEkipe(String ekipaId) {
-		Ekipa ekipa = podatki.ekipe().get(ekipaId);
+		Ekipa ekipa = vir.get().ekipe().get(ekipaId);
 		if (ekipa == null || ekipa.sport() == Sport.F1) {
 			throw new IllegalArgumentException("Neznana ekipa '" + ekipaId + "'.");
 		}
@@ -143,7 +153,7 @@ public class StatistikaService {
 	}
 
 	private List<PovezanDogodek> ekipneTekme() {
-		return podatki.dogodki().stream()
+		return vir.get().dogodki().stream()
 				.filter(d -> d.sport() == Sport.FOOTBALL || d.sport() == Sport.BASKETBALL)
 				.toList();
 	}
