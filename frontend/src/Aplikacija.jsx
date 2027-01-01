@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { useApi } from './api.js'
+import { klic } from './api.js'
 
 const Kontekst = createContext(null)
 export const useAplikacija = () => useContext(Kontekst)
@@ -15,8 +15,12 @@ export function AplikacijaProvider({ children }) {
   const [uporabnikId, setUporabnikId] = useState(() => Number(localStorage.getItem('uporabnik')) || null)
   const stevec = useRef(0)
 
-  const uporabniki = useApi('/api/uporabniki', razlicica.viri)
-  const uporabnik = uporabniki.podatki?.find(u => u.id === uporabnikId) ?? uporabniki.podatki?.[0] ?? null
+  const [uporabniki, setUporabniki] = useState(null) // null = se ni prebrano
+  // brez izbranega racuna ali brez izbranih sportov se odpre uvajanje
+  const uporabnik = uporabniki?.find(u => u.id === uporabnikId && u.sporti.length) ?? null
+  useEffect(() => {
+    if (povezan) klic('/api/uporabniki').then(setUporabniki, () => {})
+  }, [povezan])
   const izbranId = useRef(null)
   useEffect(() => { izbranId.current = uporabnik?.id ?? null }, [uporabnik])
 
@@ -72,14 +76,23 @@ export function AplikacijaProvider({ children }) {
   }, [povecaj, sporoci])
 
   const izberiUporabnika = useCallback(id => {
-    localStorage.setItem('uporabnik', id)
-    setUporabnikId(Number(id))
+    if (id) localStorage.setItem('uporabnik', id)
+    else localStorage.removeItem('uporabnik')
+    setUporabnikId(id)
   }, [])
+  const shraniUporabnika = useCallback(u => {
+    setUporabniki(s => s.some(x => x.id === u.id) ? s.map(x => x.id === u.id ? u : x) : [...s, u])
+    izberiUporabnika(u.id)
+  }, [izberiUporabnika])
+  const odstraniUporabnika = useCallback(id => {
+    setUporabniki(s => s.filter(x => x.id !== id))
+    izberiUporabnika(null)
+  }, [izberiUporabnika])
 
   const vrednost = useMemo(() => ({
-    razlicica, povecaj, sporoci, povezan, uporabnik, izberiUporabnika,
-    uporabniki: uporabniki.podatki ?? [], osveziUporabnike: uporabniki.osvezi,
-  }), [razlicica, povecaj, sporoci, povezan, uporabnik, izberiUporabnika, uporabniki.podatki, uporabniki.osvezi])
+    razlicica, povecaj, sporoci, povezan, uporabniki, uporabnik,
+    izberiUporabnika, shraniUporabnika, odstraniUporabnika,
+  }), [razlicica, povecaj, sporoci, povezan, uporabniki, uporabnik, izberiUporabnika, shraniUporabnika, odstraniUporabnika])
 
   return (
     <Kontekst.Provider value={vrednost}>

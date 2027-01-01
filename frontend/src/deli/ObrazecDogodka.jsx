@@ -4,9 +4,9 @@ import { useAplikacija } from '../Aplikacija.jsx'
 
 const stevilo = v => (v === '' ? null : Number(v))
 
-function zacetno(d) {
+function zacetno(d, sport) {
   if (!d) {
-    return { sport: 'FOOTBALL', naslov: '', tekmovanje: '', datum: isoDan(new Date()), ura: '18:00', prizorisce: '',
+    return { sport, naslov: '', tekmovanje: '', datum: isoDan(new Date()), ura: '18:00', prizorisce: '',
       status: 'SCHEDULED', domaciId: '', gostjeId: '', rezultatDomaci: '', rezultatGostje: '', zmagovalec: '' }
   }
   const z = zacetek(d)
@@ -21,9 +21,9 @@ function zacetno(d) {
 
 /** Okno za dodajanje ali urejanje lastnega dogodka. Cas se vnasa lokalno in posilja v UTC. */
 export default function ObrazecDogodka({ dogodek, ekipe, ob }) {
-  const { sporoci, povecaj } = useAplikacija()
+  const { uporabnik, sporoci, povecaj } = useAplikacija()
   const okno = useRef(null)
-  const [v, setV] = useState(() => zacetno(dogodek))
+  const [v, setV] = useState(() => zacetno(dogodek, uporabnik.sporti[0]))
   const [napaka, setNapaka] = useState(null)
   const [brisanje, setBrisanje] = useState(false)
   const [dela, setDela] = useState(false)

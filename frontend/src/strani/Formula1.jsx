@@ -12,7 +12,7 @@ const poTockah = seznam => [...seznam].sort((a, b) => tocke(b) - tocke(a))
 
 export default function Formula1() {
   const { razlicica } = useAplikacija()
-  const [pogled, setPogled] = useState('vozniki')
+  const [pogled, setPogled] = useState('proge')
   const f1 = useApi('/api/f1', razlicica.viri)
   const d = f1.podatki
   return (
@@ -20,40 +20,16 @@ export default function Formula1() {
       <div className="naslovna">
         <h1>Formula 1</h1>
         <Izbira oznaka="Pogled" vrednost={pogled} ob={setPogled}
-          moznosti={[['vozniki', 'Vozniki'], ['mostva', 'Moštva'], ['proge', 'Proge'], ['vodic', 'AI vodič']]} />
+          moznosti={[['proge', 'Proge'], ['mostva', 'Moštva'], ['vodic', 'AI vodič']]} />
       </div>
       {pogled === 'vodic' ? <Vodic /> : (
         <Stanje napaka={f1.napaka} nalaga={f1.nalaga}
           prazno={!d?.vozniki.length && 'Podatki se prvič prenašajo s formula1.com. To traja približno minuto.'}>
-          {d && pogled === 'vozniki' && <Vozniki vozniki={poTockah(d.vozniki)} />}
           {d && pogled === 'mostva' && <Mostva mostva={poTockah(d.mostva)} vozniki={d.vozniki} />}
           {d && pogled === 'proge' && <Proge proge={d.proge} sezona={d.sezonaProg} />}
         </Stanje>
       )}
     </>
-  )
-}
-
-function Vozniki({ vozniki }) {
-  const najvec = Math.max(1, tocke(vozniki[0]))
-  return (
-    <div className="drsi">
-      <table>
-        <thead><tr><th>#</th><th className="levo">Voznik</th><th className="levo">Moštvo</th><th>Zmage</th><th>Stopničke</th><th className="levo sirok">Točke</th></tr></thead>
-        <tbody>
-          {vozniki.map((v, i) => (
-            <tr key={v.id}>
-              <td>{i + 1}</td>
-              <td className="levo"><a href={v.url} target="_blank" rel="noreferrer">{v.ime} <b>{v.priimek}</b></a> <span className="tiho">{v.stevilka}</span></td>
-              <td className="levo">{v.mostvo}</td>
-              <td>{v.statistikaSezone?.['Grand Prix Wins'] ?? 0}</td>
-              <td>{v.statistikaSezone?.['Grand Prix Podiums'] ?? 0}</td>
-              <td className="levo"><span className="crta"><i style={{ width: `${tocke(v) / najvec * 100}%` }} /></span><b>{tocke(v)}</b></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   )
 }
 

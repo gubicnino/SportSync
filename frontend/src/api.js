@@ -45,6 +45,12 @@ export function useApi(pot, razlicica = 0) {
   return { podatki: stanje.podatki, napaka: stanje.napaka, nalaga: Boolean(pot) && stanje.pot !== pot, osvezi }
 }
 
+/** Slovensko stetje: sklon(3, 'dogodek', 'dogodka', 'dogodki', 'dogodkov') */
+export function sklon(n, ena, dve, tri, pet) {
+  const o = n % 100
+  return o === 1 ? ena : o === 2 ? dve : o === 3 || o === 4 ? tri : pet
+}
+
 export function parametri(vrednosti) {
   return new URLSearchParams(Object.entries(vrednosti).filter(([, v]) => v !== '' && v != null)).toString()
 }
