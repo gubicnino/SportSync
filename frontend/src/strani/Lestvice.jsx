@@ -31,7 +31,7 @@ export default function Lestvice() {
           <p className="izpad">Strežnik za statistiko ne odgovarja. Prikazana je zadnja izračunana lestvica.</p>
         )}
         {l && (
-          <div className="dvojno">
+          <div className="dvojno siroko">
             <div className="drsi">
               <table>
                 <thead>

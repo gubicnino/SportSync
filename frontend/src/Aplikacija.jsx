@@ -29,16 +29,16 @@ export function AplikacijaProvider({ children }) {
   const povecaj = useCallback(kljuc => setRazlicica(r => ({ ...r, [kljuc]: r[kljuc] + 1 })), [])
 
   useEffect(() => {
-    const tok = new EventSource('/api/tok')
+    let tok
     let prekinjen = false
-    tok.onopen = () => {
+    const obOdprtju = () => {
       setPovezan(true)
       // med izpadom smo lahko kaj zamudili
       if (prekinjen) ['dogodki', 'viri', 'obvestila'].forEach(povecaj)
       prekinjen = false
     }
-    tok.onerror = () => { prekinjen = true; setPovezan(false) }
-    tok.onmessage = e => {
+    const obNapaki = () => { prekinjen = true; setPovezan(false) }
+    const obSporocilu = e => {
       const { vrsta, podatki } = JSON.parse(e.data)
       if (vrsta === 'vir') {
         povecaj('viri')
@@ -50,7 +50,25 @@ export function AplikacijaProvider({ children }) {
         sporoci(podatki.besedilo, 'obvestilo')
       }
     }
-    return () => tok.close()
+    const povezi = () => {
+      tok?.close()
+      tok = new EventSource('/api/tok')
+      tok.onopen = obOdprtju
+      tok.onerror = obNapaki
+      tok.onmessage = obSporocilu
+    }
+    // Brskalnik dovoli le 6 povezav na streznik. Zapuscena stran (shranjena za gumb "nazaj") bi
+    // svojo obdrzala, zato jo zapremo in ob vrnitvi odpremo znova.
+    const obOdhodu = () => tok.close()
+    const obVrnitvi = e => { if (e.persisted) { prekinjen = true; povezi() } }
+    povezi()
+    addEventListener('pagehide', obOdhodu)
+    addEventListener('pageshow', obVrnitvi)
+    return () => {
+      removeEventListener('pagehide', obOdhodu)
+      removeEventListener('pageshow', obVrnitvi)
+      tok.close()
+    }
   }, [povecaj, sporoci])
 
   const izberiUporabnika = useCallback(id => {
