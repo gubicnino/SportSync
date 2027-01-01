@@ -1,5 +1,7 @@
 # SportSync – pametni sistem za spremljanje več športov na enem mestu
 
+> **Zagon:** `.\zazeni.ps1`, nato http://localhost:5173. Kaj je izdelano in katere tehnologije so uporabljene, opisuje [Naloga 6: spletna aplikacija](README-naloga6.md). Spodaj je prvotni načrt projekta.
+
 ## 1. Opis projekta
 
 SportSync je spletna aplikacija, v kateri uporabnik izbere športe in ekipe, ki jih spremlja. Sistem iz več zunanjih športnih API-jev samodejno pridobiva njihove dogodke (tekme, dirke), jih vpisuje v uporabnikov koledar (Google Calendar ali Apple Calendar) in po koncu vsakega dogodka pošlje kratek povzetek v Telegram.
@@ -25,7 +27,7 @@ SportSync je spletna aplikacija, v kateri uporabnik izbere športe in ekipe, ki 
 - **Nogomet:** 12 tekmovanj iz brezplačnega paketa football-data.org (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga prvakov …)
 - **Formula 1:** vse seje sezone
 - **Košarka:** NBA
-- Vmesnik aplikacije in obvestila so v angleščini.
+- Vmesnik aplikacije in obvestila so v slovenščini.
 - API ključe za football-data.org in balldontlie ima aplikacija (shranjeni kot okoljske spremenljivke na strežniku); uporabniki jih ne vnašajo.
 
 ---
@@ -149,6 +151,7 @@ Aplikacija ne spremlja dogodkov v živo — namen je povedati, kdaj je dogodek (
 - [Naloga 3: Odprti podatki (PC-Axis) in vizualizacija](backend/README-naloga3.md)
 - [Naloga 4: Podatki iz LLM (F1 spored + OpenRouter)](backend/README-naloga4.md)
 - [Naloga 5: gRPC (dogodki prek protobuf + server-side streaming)](backend/README-naloga5.md)
+- [Naloga 6: Spletna aplikacija (React + Spring Boot + H2)](README-naloga6.md)
 - [Naloga 7: Poimenovane cevi (C# strežnik za lestvice in statistiko)](backend/README-naloga7.md)
 
 ---
