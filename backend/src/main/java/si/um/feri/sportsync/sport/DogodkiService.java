@@ -194,9 +194,12 @@ public class DogodkiService {
 		if (izXml == null) {
 			throw new IllegalArgumentException("Ekipa z ID '" + id + "' ne obstaja.");
 		}
-		return ekipe.findAll().stream()
-				.filter(e -> e.getSport() == izXml.sport() && e.getIme().equalsIgnoreCase(izXml.ime()))
-				.map(EkipaEntiteta::getId).findFirst()
+		List<EkipaEntiteta> istiSport = ekipe.findAll().stream().filter(e -> e.getSport() == izXml.sport()).toList();
+		return istiSport.stream().filter(e -> e.getIme().equalsIgnoreCase(izXml.ime())).findFirst()
+				// "FC Bayern München" in "Bayern Munich": dovolj je ista prva beseda brez "FC"
+				.or(() -> istiSport.stream()
+						.filter(e -> prvaBeseda(e.getIme()).equalsIgnoreCase(prvaBeseda(izXml.ime()))).findFirst())
+				.map(EkipaEntiteta::getId)
 				.orElseGet(() -> ekipe.save(new EkipaEntiteta(izXml)).getId());
 	}
 
@@ -213,6 +216,10 @@ public class DogodkiService {
 				.povezi(new XmlPodatki(List.copyOf(nastopajoci.values()), List.of(d), List.of())).dogodki().get(0);
 		vodilo.publishEvent(new DogodekSprememba(vrsta, povezan));
 		return povezan;
+	}
+
+	private static String prvaBeseda(String ime) {
+		return ime.replaceFirst("^FC ", "").split(" ")[0];
 	}
 
 	private static String prazno(String s) {

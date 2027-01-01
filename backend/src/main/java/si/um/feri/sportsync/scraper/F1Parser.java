@@ -38,7 +38,7 @@ public final class F1Parser {
 	record Statistika(Map<String, String> sezona, Map<String, String> kariera, Map<String, String> profil) {
 	}
 
-	private static final Pattern KROG = Pattern.compile("^ROUND\\s+(\\d+)$");
+	private static final Pattern KROG = Pattern.compile("^ROUND\\s+(\\d+)$", Pattern.CASE_INSENSITIVE);
 	/** {@code 04 - 06 Sep}, {@code 30 Oct - 01 Nov}; naslednja dirka ima mesec z velikimi crkami ({@code 23 - 25 OCT}). */
 	private static final Pattern TERMIN = Pattern.compile("^\\d{1,2}(\\s+[a-z]{3})?\\s*-\\s*\\d{1,2}\\s+[a-z]{3}$",
 			Pattern.CASE_INSENSITIVE);

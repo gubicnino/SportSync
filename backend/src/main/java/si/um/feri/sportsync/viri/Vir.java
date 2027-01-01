@@ -2,7 +2,7 @@ package si.um.feri.sportsync.viri;
 
 /** Zunanji viri, ki se osvezujejo samodejno. Vsak uporablja drugo tehnologijo ali obliko. */
 public enum Vir {
-	ESPN("Tekme: Premier League, La Liga, NBA", "REST / JSON", "https://site.api.espn.com"),
+	ESPN("Tekme: štiri nogometne lige in NBA", "REST / JSON", "https://site.api.espn.com"),
 	JOLPICA("Koledar in zmagovalci Formule 1", "REST / JSON", "https://api.jolpi.ca/ergast/f1"),
 	FORMULA1("Vozniki, moštva in proge F1", "Web scraping / HTML", "https://www.formula1.com"),
 	SURS("Športna aktivnost v Sloveniji", "PC-Axis", "https://pxweb.stat.si"),

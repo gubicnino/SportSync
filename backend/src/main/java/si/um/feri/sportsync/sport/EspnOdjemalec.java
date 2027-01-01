@@ -38,6 +38,8 @@ public class EspnOdjemalec {
 	public enum Liga {
 		PREMIER_LEAGUE("soccer/eng.1", "Premier League", Sport.FOOTBALL, "espn-fb:"),
 		LA_LIGA("soccer/esp.1", "La Liga", Sport.FOOTBALL, "espn-fb:"),
+		BUNDESLIGA("soccer/ger.1", "Bundesliga", Sport.FOOTBALL, "espn-fb:"),
+		SERIE_A("soccer/ita.1", "Serie A", Sport.FOOTBALL, "espn-fb:"),
 		NBA("basketball/nba", "NBA", Sport.BASKETBALL, "espn-nba:");
 
 		final String pot;
@@ -71,7 +73,10 @@ public class EspnOdjemalec {
 		var tovarna = new SimpleClientHttpRequestFactory();
 		tovarna.setConnectTimeout(Duration.ofSeconds(10));
 		tovarna.setReadTimeout(Duration.ofSeconds(20));
-		this.http = RestClient.builder().baseUrl(url).requestFactory(tovarna).build();
+		this.http = RestClient.builder().baseUrl(url).requestFactory(tovarna)
+				// privzeti "Java/..." streznik zavrne s 403, zato se predstavimo z imenom aplikacije
+				.defaultHeader("User-Agent", "SportSync/1.0 (student project)")
+				.build();
 	}
 
 	public Tekme tekme(Liga liga, YearMonth mesec) {

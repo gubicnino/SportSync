@@ -96,7 +96,9 @@ class WebAplikacijaTest {
 
 	@Test
 	void uvozXmlPoveziEkipePoImenu() throws Exception {
-		storitev.zdruzi(List.of(arsenal, chelsea), List.of());
+		Ekipa bayern = new Ekipa("espn-fb:3", Sport.FOOTBALL, "Bayern Munich", "MUN", "Bundesliga", null, null, null);
+		storitev.zdruzi(List.of(arsenal, chelsea, bayern), List.of());
+		assertThat(storitev.najdiEkipo("fd:5")).isEqualTo(bayern.id());
 		byte[] xml = Files.readAllBytes(Path.of("data/dogodki.xml"));
 		int uvozenih = storitev.uvozi(xml);
 		assertThat(storitev.uvozi(xml)).isEqualTo(uvozenih);
