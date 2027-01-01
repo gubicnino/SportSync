@@ -44,6 +44,12 @@ message Dogodek {
 
 // --- zahtevki ---
 
+// kar spremlja uporabnik: dogodek ustreza, ce je iz celega sporta ali v njem nastopa ena od ekip
+message Spremljano {
+  repeated Sport celi_sporti = 1;
+  repeated string ekipe = 2;
+}
+
 message EkipeZahtevek {
   Sport sport = 1;        // SPORT_NEDOLOCEN = vse ekipe
 }
@@ -55,6 +61,7 @@ message DogodkiZahtevek {
   string do_datuma = 4;
   string status = 5;      // SCHEDULED, LIVE, FINISHED ...; prazno = vsi
   string iskanje = 6;     // del naslova, tekmovanja ali prizorisca
+  Spremljano spremljano = 7; // ce ni nastavljeno, se vrnejo vsi dogodki
 }
 
 message DogodekZahtevek {
@@ -69,6 +76,7 @@ message PretokZahtevek {
   string do_datuma = 5;
   string status = 6;
   string iskanje = 7;
+  Spremljano spremljano = 8;
 }
 
 // --- odgovori ---

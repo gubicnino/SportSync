@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import si.um.feri.sportsync.uporabnik.UporabnikRepozitorij;
 import si.um.feri.sportsync.xmljson.Exporter;
 import si.um.feri.sportsync.xmljson.filter.EventFilter;
 import si.um.feri.sportsync.xmljson.filter.FilterKriteriji;
@@ -42,10 +44,12 @@ public class DogodkiController {
 
 	private final DogodkiService storitev;
 	private final SkupniPodatki podatki;
+	private final UporabnikRepozitorij uporabniki;
 
-	public DogodkiController(DogodkiService storitev, SkupniPodatki podatki) {
+	public DogodkiController(DogodkiService storitev, SkupniPodatki podatki, UporabnikRepozitorij uporabniki) {
 		this.storitev = storitev;
 		this.podatki = podatki;
+		this.uporabniki = uporabniki;
 	}
 
 	@PostMapping
@@ -70,10 +74,11 @@ public class DogodkiController {
 		return Map.of("uvozenih", storitev.uvozi(datoteka.getBytes()));
 	}
 
-	/** Filter in zapis v XML/JSON sta ista kot v nalogi 1. */
+	/** Filter in zapis v XML/JSON sta ista kot v nalogi 1; z {@code uporabnik} se izvozi samo njegov urnik. */
 	@GetMapping("/izvoz")
 	public ResponseEntity<byte[]> izvozi(
 			@RequestParam(defaultValue = "json") String oblika,
+			@RequestParam(required = false) Long uporabnik,
 			@RequestParam(required = false) Sport sport,
 			@RequestParam(required = false) String ekipa,
 			@RequestParam(required = false) EventStatus status,
@@ -82,8 +87,11 @@ public class DogodkiController {
 			@RequestParam(defaultValue = "") String iskanje) {
 		String ekipaId = ekipa == null || ekipa.isBlank() ? null : ekipa;
 		String iskano = iskanje.strip().toLowerCase(java.util.Locale.ROOT);
+		var u = uporabnik == null ? null : uporabniki.findById(uporabnik)
+				.orElseThrow(() -> new NoSuchElementException("Uporabnik ne obstaja."));
 		List<PovezanDogodek> dogodki = EventFilter
 				.filtriraj(podatki.vsi(), new FilterKriteriji(sport, ekipaId, null, status, od, doDatuma, null)).stream()
+				.filter(d -> u == null || u.spremlja(d))
 				.filter(d -> (d.naslov() + " " + d.tekmovanje() + " " + d.prizorisce())
 						.toLowerCase(java.util.Locale.ROOT).contains(iskano))
 				.toList();

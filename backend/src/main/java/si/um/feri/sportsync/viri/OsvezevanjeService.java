@@ -35,6 +35,7 @@ import si.um.feri.sportsync.llm.TipSeje;
 import si.um.feri.sportsync.opendata.PxLoader;
 import si.um.feri.sportsync.opendata.SportActivityService;
 import si.um.feri.sportsync.scraper.F1Scraper;
+import si.um.feri.sportsync.scraper.F2F3Scraper;
 import si.um.feri.sportsync.scraper.model.Proga;
 import si.um.feri.sportsync.sport.DogodekRepozitorij;
 import si.um.feri.sportsync.sport.DogodkiService;
@@ -141,6 +142,7 @@ public class OsvezevanjeService {
 				case ESPN -> tekme();
 				case JOLPICA -> formula1();
 				case FORMULA1 -> scraping(stanje);
+				case FORMULA23 -> formula23(stanje);
 				case SURS -> surs();
 				case BBC -> novice(stanje);
 			};
@@ -238,6 +240,14 @@ public class OsvezevanjeService {
 		vse.put("sezonaProg", leto);
 		stanje.setVsebina(json.writeValueAsString(vse));
 		return vozniki.size() + " voznikov, " + mostva.size() + " moštev, " + proge.size() + " prog";
+	}
+
+	private String formula23(VirEntiteta stanje) throws java.io.IOException {
+		var scraper = new F2F3Scraper();
+		var f2 = scraper.lestvici(2);
+		var f3 = scraper.lestvici(3);
+		stanje.setVsebina(json.writeValueAsString(Map.of("F2", f2, "F3", f3)));
+		return "F2: " + f2.vozniki().size() + " voznikov, F3: " + f3.vozniki().size() + " voznikov";
 	}
 
 	private String surs() {

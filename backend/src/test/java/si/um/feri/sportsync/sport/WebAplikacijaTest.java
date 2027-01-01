@@ -20,6 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import si.um.feri.sportsync.obvestila.ObvestiloRepozitorij;
+import si.um.feri.sportsync.uporabnik.UporabnikController;
 import si.um.feri.sportsync.uporabnik.UporabnikEntiteta;
 import si.um.feri.sportsync.uporabnik.UporabnikRepozitorij;
 import si.um.feri.sportsync.viri.OsvezevanjeService;
@@ -39,6 +40,7 @@ class WebAplikacijaTest {
 	@Autowired DogodekRepozitorij dogodki;
 	@Autowired EkipaRepozitorij ekipe;
 	@Autowired UporabnikRepozitorij uporabniki;
+	@Autowired UporabnikController uporabnikController;
 	@Autowired ObvestiloRepozitorij obvestila;
 	@MockitoBean OsvezevanjeService osvezevanje;
 
@@ -66,7 +68,7 @@ class WebAplikacijaTest {
 		ana = uporabniki.save(ana);
 		UporabnikEntiteta maja = new UporabnikEntiteta();
 		maja.setIme("Maja");
-		maja.setF1(true);
+		maja.setCeliSporti(Set.of(Sport.F1));
 		maja = uporabniki.save(maja);
 
 		assertThat(storitev.zdruzi(List.of(arsenal, chelsea), List.of(tekma(EventStatus.SCHEDULED, null, null)))).isEqualTo(1);
@@ -80,6 +82,21 @@ class WebAplikacijaTest {
 		assertThat(obvestila.findByUporabnikIdOrderByIdDesc(ana.getId())).singleElement()
 				.satisfies(o -> assertThat(o.getBesedilo()).contains("Arsenal vs Chelsea", "2 : 1"));
 		assertThat(obvestila.findByUporabnikIdOrderByIdDesc(maja.getId())).isEmpty();
+	}
+
+	@Test
+	void sportBrezEkipeSeSpremljaVCeloti() {
+		storitev.zdruzi(List.of(arsenal, chelsea), List.of());
+		var u = uporabnikController.dodaj(new UporabnikController.Vnos("Eva", Set.of(Sport.F1, Sport.FOOTBALL),
+				Set.of(arsenal.id(), "neznana")));
+		assertThat(u.getCeliSporti()).containsExactly(Sport.F1);
+		assertThat(u.getEkipe()).containsExactly(arsenal.id());
+
+		u = uporabnikController.uredi(u.getId(), new UporabnikController.Vnos("Eva", Set.of(Sport.BASKETBALL), Set.of(arsenal.id())));
+		assertThat(u.getCeliSporti()).containsExactly(Sport.BASKETBALL);
+		assertThat(u.getEkipe()).isEmpty();
+		assertThatThrownBy(() -> uporabnikController.dodaj(new UporabnikController.Vnos("Jan", Set.of(), Set.of())))
+				.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

@@ -21,26 +21,31 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import si.um.feri.sportsync.obvestila.ObvestiloRepozitorij;
+import si.um.feri.sportsync.sport.EkipaRepozitorij;
 import si.um.feri.sportsync.sport.SkupniPodatki;
+import si.um.feri.sportsync.xmljson.model.Sport;
 import si.um.feri.sportsync.xmljson.povezava.PovezanDogodek;
 
-/** Uporabniki (brez gesel, uporabnik se izbere v glavi strani) in njihove narocnine. */
+/** Uporabniki (brez gesel, racun se izbere v glavi strani) ter sporti in ekipe, ki jih spremljajo. */
 @RestController
 @RequestMapping("/api/uporabniki")
 @Profile("web")
 public class UporabnikController {
 
-	public record Vnos(String ime, boolean f1, Set<String> ekipe) {
+	public record Vnos(String ime, Set<Sport> sporti, Set<String> ekipe) {
 	}
 
 	private final UporabnikRepozitorij uporabniki;
 	private final ObvestiloRepozitorij obvestila;
 	private final SkupniPodatki podatki;
+	private final EkipaRepozitorij ekipe;
 
-	public UporabnikController(UporabnikRepozitorij uporabniki, ObvestiloRepozitorij obvestila, SkupniPodatki podatki) {
+	public UporabnikController(UporabnikRepozitorij uporabniki, ObvestiloRepozitorij obvestila, SkupniPodatki podatki,
+			EkipaRepozitorij ekipe) {
 		this.uporabniki = uporabniki;
 		this.obvestila = obvestila;
 		this.podatki = podatki;
+		this.ekipe = ekipe;
 	}
 
 	@GetMapping
@@ -88,8 +93,21 @@ public class UporabnikController {
 			throw new IllegalArgumentException("Ime je obvezno (najvec 50 znakov).");
 		}
 		u.setIme(vnos.ime().strip());
-		u.setF1(vnos.f1());
-		u.setEkipe(vnos.ekipe() == null ? new LinkedHashSet<>() : new LinkedHashSet<>(vnos.ekipe()));
+		if (vnos.sporti() == null || vnos.sporti().isEmpty()) {
+			throw new IllegalArgumentException("Izberite vsaj en sport.");
+		}
+		// ekipe iz odstranjenih sportov odpadejo; sport brez izbrane ekipe se spremlja v celoti
+		Set<String> izbraneEkipe = new LinkedHashSet<>();
+		Set<Sport> celi = new LinkedHashSet<>(vnos.sporti());
+		for (var e : ekipe.findAllById(vnos.ekipe() == null ? Set.of() : vnos.ekipe())) {
+			if (vnos.sporti().contains(e.getSport())) {
+				izbraneEkipe.add(e.getId());
+				celi.remove(e.getSport());
+			}
+		}
+		u.setSporti(new LinkedHashSet<>(vnos.sporti()));
+		u.setCeliSporti(celi);
+		u.setEkipe(izbraneEkipe);
 		return uporabniki.save(u);
 	}
 }

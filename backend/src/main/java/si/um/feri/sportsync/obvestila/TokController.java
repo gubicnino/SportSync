@@ -2,8 +2,6 @@ package si.um.feri.sportsync.obvestila;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -25,8 +23,8 @@ import si.um.feri.sportsync.sport.DogodekSprememba;
 import si.um.feri.sportsync.viri.VirOsvezen;
 
 /**
- * Poslusalec event busa, ki vsa sporocila posreduje odprtim brskalnikom (Server-Sent Events) in
- * hrani zadnjih nekaj za prikaz. Poleg tega vrne shranjena obvestila uporabnika.
+ * Poslusalec event busa, ki vsa sporocila posreduje odprtim brskalnikom (Server-Sent Events).
+ * Poleg tega vrne shranjena obvestila uporabnika.
  */
 @RestController
 @RequestMapping("/api")
@@ -36,11 +34,8 @@ public class TokController {
 	public record Sporocilo(String vrsta, Instant cas, Object podatki) {
 	}
 
-	private static final int ZGODOVINA = 50;
-
 	private final ObvestiloRepozitorij obvestila;
 	private final List<SseEmitter> odjemalci = new CopyOnWriteArrayList<>();
-	private final Deque<Sporocilo> zadnja = new ArrayDeque<>();
 
 	public TokController(ObvestiloRepozitorij obvestila) {
 		this.obvestila = obvestila;
@@ -55,13 +50,6 @@ public class TokController {
 		e.send(SseEmitter.event().comment("povezan"));
 		odjemalci.add(e);
 		return e;
-	}
-
-	@GetMapping("/tok/zadnja")
-	public List<Sporocilo> zadnja() {
-		synchronized (zadnja) {
-			return List.copyOf(zadnja);
-		}
 	}
 
 	@GetMapping("/obvestila")
@@ -92,12 +80,6 @@ public class TokController {
 
 	private void poslji(String vrsta, Object podatki) {
 		Sporocilo sporocilo = new Sporocilo(vrsta, Instant.now(), podatki);
-		synchronized (zadnja) {
-			zadnja.addFirst(sporocilo);
-			if (zadnja.size() > ZGODOVINA) {
-				zadnja.removeLast();
-			}
-		}
 		for (SseEmitter e : odjemalci) {
 			try {
 				e.send(SseEmitter.event().data(sporocilo, MediaType.APPLICATION_JSON));

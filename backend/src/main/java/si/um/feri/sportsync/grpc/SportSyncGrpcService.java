@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -20,6 +21,8 @@ import si.um.feri.sportsync.grpc.proto.EkipeZahtevek;
 import si.um.feri.sportsync.grpc.proto.PretokZahtevek;
 import si.um.feri.sportsync.grpc.proto.Sport;
 import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
+import si.um.feri.sportsync.grpc.proto.Spremljano;
+import si.um.feri.sportsync.sport.DogodkiService;
 import si.um.feri.sportsync.xmljson.povezava.PovezanDogodek;
 import si.um.feri.sportsync.xmljson.povezava.PovezaniPodatki;
 
@@ -100,7 +103,9 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 			for (Dogodek dogodek : filtriraj(DogodkiZahtevek.newBuilder()
 					.setSport(zahtevek.getSport()).setEkipaId(zahtevek.getEkipaId())
 					.setOdDatuma(zahtevek.getOdDatuma()).setDoDatuma(zahtevek.getDoDatuma())
-					.setStatus(zahtevek.getStatus()).setIskanje(zahtevek.getIskanje()).build())) {
+					.setStatus(zahtevek.getStatus()).setIskanje(zahtevek.getIskanje())
+					.mergeSpremljano(zahtevek.getSpremljano())
+					.build())) {
 				if (tok.isCancelled()) {
 					return; // odjemalec je prekinil
 				}
@@ -133,6 +138,14 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 			String iskano = z.getIskanje().strip().toLowerCase(Locale.ROOT);
 			pogoj = pogoj.and(d -> (d.naslov() + " " + d.tekmovanje() + " " + d.prizorisce())
 					.toLowerCase(Locale.ROOT).contains(iskano));
+		}
+		Spremljano s = z.getSpremljano();
+		if (s.getCeliSportiCount() + s.getEkipeCount() > 0) {
+			Set<String> ekipe = Set.copyOf(s.getEkipeList());
+			pogoj = pogoj.and(d -> d.id().startsWith(DogodkiService.ROCNI)
+					|| s.getCeliSportiList().contains(ProtoMapper.sport(d.sport()))
+					|| d.domaci() != null && ekipe.contains(d.domaci().id())
+					|| d.gostje() != null && ekipe.contains(d.gostje().id()));
 		}
 		return dogodki().stream().filter(pogoj).map(ProtoMapper::dogodek).toList();
 	}

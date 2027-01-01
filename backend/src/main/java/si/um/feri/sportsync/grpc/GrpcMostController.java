@@ -30,6 +30,7 @@ import si.um.feri.sportsync.grpc.proto.EkipeZahtevek;
 import si.um.feri.sportsync.grpc.proto.PretokZahtevek;
 import si.um.feri.sportsync.grpc.proto.Sport;
 import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
+import si.um.feri.sportsync.grpc.proto.Spremljano;
 
 /**
  * Most med brskalnikom in gRPC: brskalnik ne zna klicati gRPC neposredno, zato ta kontroler
@@ -66,10 +67,13 @@ public class GrpcMostController {
 			@RequestParam(required = false, defaultValue = "") String od,
 			@RequestParam(name = "do", required = false, defaultValue = "") String doDatuma,
 			@RequestParam(required = false, defaultValue = "") String status,
-			@RequestParam(required = false, defaultValue = "") String iskanje) {
+			@RequestParam(required = false, defaultValue = "") String iskanje,
+			@RequestParam(required = false, defaultValue = "") List<String> celiSporti,
+			@RequestParam(required = false, defaultValue = "") List<String> ekipe) {
 		long zacetek = System.nanoTime();
 		var odgovor = stub().isciDogodke(DogodkiZahtevek.newBuilder().setSport(sport(sport)).setEkipaId(ekipa)
-				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje).build());
+				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje)
+				.setSpremljano(spremljano(celiSporti, ekipe)).build());
 		long trajanjeUs = (System.nanoTime() - zacetek) / 1000;
 		return Map.of(
 				"skupaj", odgovor.getSkupaj(),
@@ -92,10 +96,13 @@ public class GrpcMostController {
 			@RequestParam(required = false, defaultValue = "") String od,
 			@RequestParam(name = "do", required = false, defaultValue = "") String doDatuma,
 			@RequestParam(required = false, defaultValue = "") String status,
-			@RequestParam(required = false, defaultValue = "") String iskanje) {
+			@RequestParam(required = false, defaultValue = "") String iskanje,
+			@RequestParam(required = false, defaultValue = "") List<String> celiSporti,
+			@RequestParam(required = false, defaultValue = "") List<String> ekipe) {
 		PretokZahtevek zahtevek = PretokZahtevek.newBuilder()
 				.setSport(sport(sport)).setEkipaId(ekipa).setZamikMs(zamikMs)
-				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje).build();
+				.setOdDatuma(od).setDoDatuma(doDatuma).setStatus(status).setIskanje(iskanje)
+				.setSpremljano(spremljano(celiSporti, ekipe)).build();
 		SseEmitter emitter = new SseEmitter(0L);
 		AtomicReference<ClientCallStreamObserver<PretokZahtevek>> klic = new AtomicReference<>();
 		Runnable prekini = () -> {
@@ -185,6 +192,13 @@ public class GrpcMostController {
 			// spodaj
 		}
 		throw new IllegalArgumentException("Neznan sport '" + vrednost + "'. Dovoljeno: FOOTBALL, F1, BASKETBALL.");
+	}
+
+	private static Spremljano spremljano(List<String> celiSporti, List<String> ekipe) {
+		return Spremljano.newBuilder()
+				.addAllCeliSporti(celiSporti.stream().map(GrpcMostController::sport).toList())
+				.addAllEkipe(ekipe)
+				.build();
 	}
 
 	private static String opis(Throwable t) {

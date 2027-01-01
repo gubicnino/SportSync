@@ -41,7 +41,7 @@ import si.um.feri.sportsync.xmljson.povezava.PovezanDogodek;
 public class DogodkiService {
 
 	/** Dogodki s to predpono so uporabnikovi; ostale vzdrzujejo zunanji viri in se jih ne da urejati. */
-	static final String ROCNI = "rocno:";
+	public static final String ROCNI = "rocno:";
 	/** Starejsi dogodki ob zamujenem osvezevanju ne sprozijo vec obvestil. */
 	private static final int NAJVEC_DNI_ZA_OBVESTILO = 2;
 

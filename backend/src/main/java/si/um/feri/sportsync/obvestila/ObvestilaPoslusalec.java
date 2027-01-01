@@ -52,9 +52,8 @@ public class ObvestilaPoslusalec {
 			case KONCAN -> "Končano: " + d.naslov()
 					+ (d.prikazRezultata().equals("-") ? "" : ", rezultat " + d.prikazRezultata()) + " (" + d.tekmovanje() + ")";
 			case PRESTAVLJEN -> "Nov termin: " + d.naslov() + ", " + termin(d);
-			case DODAN -> "Nov dogodek: " + d.naslov() + ", " + termin(d);
-			case IZBRISAN -> "Odstranjeno: " + d.naslov();
-			case UREJEN -> null;
+			// to je uporabnik naredil sam, zato ga ne obvescamo
+			case DODAN, UREJEN, IZBRISAN -> null;
 		};
 	}
 

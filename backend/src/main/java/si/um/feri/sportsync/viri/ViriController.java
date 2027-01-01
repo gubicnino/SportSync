@@ -45,6 +45,11 @@ public class ViriController {
 		return vsebina(Vir.FORMULA1, "{\"vozniki\":[],\"mostva\":[],\"proge\":[]}");
 	}
 
+	@GetMapping(path = "/f2f3", produces = MediaType.APPLICATION_JSON_VALUE)
+	public String f2f3() {
+		return vsebina(Vir.FORMULA23, "{}");
+	}
+
 	@GetMapping(path = "/novice", produces = MediaType.APPLICATION_JSON_VALUE)
 	public String novice() {
 		return vsebina(Vir.BBC, "[]");
