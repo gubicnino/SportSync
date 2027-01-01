@@ -142,7 +142,9 @@ public class SportSyncGrpcService extends SportSyncStoritevGrpc.SportSyncStorite
 					.toLowerCase(Locale.ROOT).contains(iskano));
 		}
 		Spremljano s = z.getSpremljano();
-		if (z.hasSpremljano()) {
+		if (!z.hasSpremljano()) {
+			pogoj = pogoj.and(d -> !DogodkiService.jeRocni(d.id())); // brez uporabnika ni zasebnih dogodkov
+		} else {
 			Set<String> ekipe = Set.copyOf(s.getEkipeList());
 			String moji = DogodkiService.predpona(s.getUporabnikId());
 			pogoj = pogoj.and(d -> DogodkiService.jeRocni(d.id()) ? d.id().startsWith(moji)

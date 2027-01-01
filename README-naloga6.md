@@ -84,7 +84,8 @@ Preizkus: na strani »Moj urnik« dodajte dogodek, nato mu nastavite stanje »Ko
 
 ## Omejitve
 
-- Povezava je brez HTTPS, notranji gRPC strežnik pa nima prijave, zato oba poslušata samo na `127.0.0.1`.
+- Povezava je brez HTTPS, zato zaledje in gRPC poslušata samo na `127.0.0.1`. gRPC poleg tega sprejme le klice zaledja (naključen ključ ob vsakem zagonu).
+- Račun brez gesla iz starejše različice prevzame, kdor se prvi registrira z njegovim imenom.
 - Pozabljenega gesla ni mogoče ponastaviti, ker račun nima e-naslova.
 - Urnik F1 je iz Jolpice, ki koledar nove sezone objavi pozneje kot formula1.com. Do takrat so datumi dirk na strani »Formula 1«.
 - Naslov ICS na `localhost` deluje za koledar na istem računalniku (npr. Outlook). Google Koledar ga ne doseže, zato za Google uporabite »Prenesi ICS« in uvoz.

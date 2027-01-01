@@ -35,7 +35,7 @@ public class UporabnikEntiteta {
 	/** BCrypt; {@code null} pri racunih iz casa pred prijavo. */
 	@JsonIgnore
 	private String geslo;
-	private String zeton = UUID.randomUUID().toString().replace("-", "");
+	private String zeton;
 	/** Vsi izbrani sporti. */
 	@ElementCollection(fetch = FetchType.EAGER)
 	@Enumerated(EnumType.STRING)
@@ -46,6 +46,14 @@ public class UporabnikEntiteta {
 	private Set<Sport> celiSporti = new LinkedHashSet<>();
 	@ElementCollection(fetch = FetchType.EAGER)
 	private Set<String> ekipe = new LinkedHashSet<>();
+
+	public UporabnikEntiteta() {
+		novZeton();
+	}
+
+	void novZeton() {
+		zeton = UUID.randomUUID().toString().replace("-", "");
+	}
 
 	public boolean spremlja(PovezanDogodek d) {
 		if (DogodkiService.jeRocni(d.id())) {

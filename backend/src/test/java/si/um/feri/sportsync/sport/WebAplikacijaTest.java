@@ -30,6 +30,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import io.grpc.ManagedChannel;
+import si.um.feri.sportsync.grpc.proto.DogodkiZahtevek;
+import si.um.feri.sportsync.grpc.proto.SportSyncStoritevGrpc;
 import si.um.feri.sportsync.obvestila.ObvestiloRepozitorij;
 import si.um.feri.sportsync.uporabnik.UporabnikEntiteta;
 import si.um.feri.sportsync.uporabnik.UporabnikRepozitorij;
@@ -50,6 +53,7 @@ class WebAplikacijaTest {
 	@Autowired DogodekRepozitorij dogodki;
 	@Autowired EkipaRepozitorij ekipe;
 	@Autowired UporabnikRepozitorij uporabniki;
+	@Autowired ManagedChannel grpcKanal;
 	@Autowired WebApplicationContext kontekst;
 	@Autowired ObvestiloRepozitorij obvestila;
 	@MockitoBean OsvezevanjeService osvezevanje;
@@ -144,6 +148,22 @@ class WebAplikacijaTest {
 	}
 
 	@Test
+	void odjavaZapreTokObvestil() throws Exception {
+		MockHttpSession seja = registriraj("Eva");
+		var tok = klic(get("/api/tok"), seja, null, 200);
+		assertThatThrownBy(() -> tok.getAsyncResult(100)).isInstanceOf(IllegalStateException.class); // se odprt
+		klic(post("/api/racun/odjava"), seja, null, 204);
+		tok.getAsyncResult(1000); // zakljucen, sicer vrze napako
+	}
+
+	@Test
+	void grpcBrezKljucaZavrne() {
+		var odjemalec = SportSyncStoritevGrpc.newBlockingStub(grpcKanal);
+		assertThatThrownBy(() -> odjemalec.isciDogodke(DogodkiZahtevek.getDefaultInstance()))
+				.hasMessageContaining("UNAUTHENTICATED");
+	}
+
+	@Test
 	void racunBrezGeslaPrevzameRegistracija() throws Exception {
 		UporabnikEntiteta star = new UporabnikEntiteta();
 		star.setIme("Nino");
@@ -151,6 +171,7 @@ class WebAplikacijaTest {
 		star = uporabniki.save(star);
 		klic(post("/api/racun/prijava"), null, prijava("Nino", ""), 401);
 		registriraj("Nino");
+		assertThat(uporabniki.findByZeton(star.getZeton())).isEmpty();
 		assertThat(uporabniki.findAll()).singleElement().extracting(UporabnikEntiteta::getId).isEqualTo(star.getId());
 	}
 

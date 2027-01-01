@@ -18,10 +18,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import jakarta.servlet.http.HttpSession;
 import si.um.feri.sportsync.obvestila.ObvestilaPoslusalec.NovoObvestilo;
 import si.um.feri.sportsync.sport.DogodekSprememba;
 import si.um.feri.sportsync.sport.DogodkiService;
 import si.um.feri.sportsync.uporabnik.Seja;
+import si.um.feri.sportsync.uporabnik.Seja.SejaKoncana;
 import si.um.feri.sportsync.viri.VirOsvezen;
 
 /**
@@ -36,7 +38,10 @@ public class TokController {
 	public record Sporocilo(String vrsta, Instant cas, Object podatki) {
 	}
 
-	private record Odjemalec(Long uporabnik, SseEmitter tok) {
+	/** Po tem casu se brskalnik poveze znova in gre spet skozi preverjanje prijave. */
+	private static final long TRAJANJE_MS = 60 * 60 * 1000;
+
+	private record Odjemalec(Long uporabnik, String seja, SseEmitter tok) {
 	}
 
 	private final ObvestiloRepozitorij obvestila;
@@ -49,11 +54,11 @@ public class TokController {
 	}
 
 	@GetMapping(path = "/tok", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public SseEmitter tok() throws IOException {
-		SseEmitter e = new SseEmitter(0L);
-		Odjemalec o = new Odjemalec(seja.uporabnik().getId(), e);
+	public SseEmitter tok(HttpSession httpSeja) throws IOException {
+		SseEmitter e = new SseEmitter(TRAJANJE_MS);
+		Odjemalec o = new Odjemalec(seja.uporabnik().getId(), httpSeja.getId(), e);
 		e.onCompletion(() -> odjemalci.remove(o));
-		e.onTimeout(() -> odjemalci.remove(o));
+		e.onTimeout(e::complete);
 		e.onError(x -> odjemalci.remove(o));
 		e.send(SseEmitter.event().comment("povezan"));
 		odjemalci.add(o);
@@ -86,6 +91,11 @@ public class TokController {
 	@EventListener
 	public void obObvestilu(NovoObvestilo o) {
 		poslji(u -> u.equals(o.uporabnikId()), "obvestilo", o);
+	}
+
+	@EventListener
+	public void obKoncuSeje(SejaKoncana s) {
+		odjemalci.stream().filter(o -> o.seja().equals(s.id())).forEach(o -> o.tok().complete());
 	}
 
 	private void poslji(Predicate<Long> komu, String vrsta, Object podatki) {

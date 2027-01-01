@@ -93,6 +93,7 @@ public class RacunController {
 			throw new IllegalArgumentException("Ime je ze zasedeno. Izberite drugo ali se prijavite.");
 		}
 		u.setIme(ime);
+		u.novZeton(); // naslov koledarja iz casa brez gesla ne velja vec
 		u.setGeslo(gesla.encode(vnos.geslo()));
 		u = uporabniki.save(u);
 		seja.zacni(zahtevek, u);

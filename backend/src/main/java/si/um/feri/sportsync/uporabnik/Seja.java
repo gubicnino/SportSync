@@ -2,6 +2,7 @@ package si.um.feri.sportsync.uporabnik;
 
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
@@ -23,6 +24,10 @@ public class Seja implements HandlerInterceptor {
 
 	private static final String KLJUC = "uporabnikId";
 
+	/** Sporocilo na event busu: seja je koncana, odprti tokovi te seje se morajo zapreti. */
+	public record SejaKoncana(String id) {
+	}
+
 	/** Odgovor 401. */
 	public static class NiPrijave extends RuntimeException {
 		public NiPrijave(String sporocilo) {
@@ -31,8 +36,10 @@ public class Seja implements HandlerInterceptor {
 	}
 
 	private final UporabnikRepozitorij uporabniki;
+	private final ApplicationEventPublisher vodilo;
 
-	public Seja(UporabnikRepozitorij uporabniki) {
+	public Seja(UporabnikRepozitorij uporabniki, ApplicationEventPublisher vodilo) {
+		this.vodilo = vodilo;
 		this.uporabniki = uporabniki;
 	}
 
@@ -54,7 +61,9 @@ public class Seja implements HandlerInterceptor {
 	void koncaj(HttpServletRequest zahtevek) {
 		HttpSession seja = zahtevek.getSession(false);
 		if (seja != null) {
+			String id = seja.getId();
 			seja.invalidate();
+			vodilo.publishEvent(new SejaKoncana(id));
 		}
 	}
 
